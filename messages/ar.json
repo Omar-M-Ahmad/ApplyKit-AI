@@ -14,9 +14,9 @@
     "theme": "تبديل المظهر"
   },
   "Common": {
-    "pageDocumentation": "توثيق الصفحة",
-    "goal": "الهدف",
-    "features": "الميزات",
+    "pageDocumentation": "دليل سريع",
+    "goal": "لماذا هذه الصفحة مهمة",
+    "features": "ماذا يمكنك أن تفعل هنا",
     "startInterview": "ابدأ مقابلة AI",
     "viewTemplates": "عرض القوالب",
     "openStudio": "افتح استوديو AI",

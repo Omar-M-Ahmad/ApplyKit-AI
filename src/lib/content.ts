@@ -1,12 +1,20 @@
-import type { InterviewQuestion, TemplateItem } from "./types";
+import type { InterviewQuestion, LocalizedText, TemplateItem } from "./types";
 
 export const interviewQuestions: InterviewQuestion[] = [
+  {
+    id: "fullName",
+    icon: "user",
+    title: { en: "Full Name", ar: "الاسم الكامل" },
+    helper: { en: "The name that should appear on the resume header.", ar: "الاسم الذي سيظهر في أعلى السيرة الذاتية." },
+    placeholder: { en: "e.g., Arjun Chauhan", ar: "مثلاً: أرجون شوهان" },
+    defaultValue: "Arjun Chauhan"
+  },
   {
     id: "targetRole",
     icon: "briefcase",
     title: { en: "Target Role", ar: "الدور المستهدف" },
     helper: { en: "The job title you are applying for.", ar: "المسمى الوظيفي الذي تتقدم له." },
-    placeholder: { en: "e.g., Senior Software Engineer", ar: "مثلاً: مهندس برمجيات أول" },
+    placeholder: { en: "e.g., Senior Software Engineer", ar: "مثلاً: Senior Software Engineer" },
     defaultValue: "Senior Software Engineer"
   },
   {
@@ -16,6 +24,38 @@ export const interviewQuestions: InterviewQuestion[] = [
     helper: { en: "Your total professional experience.", ar: "إجمالي خبرتك المهنية." },
     placeholder: { en: "e.g., 6+ years", ar: "مثلاً: 6+ سنوات" },
     defaultValue: "6+ years"
+  },
+  {
+    id: "location",
+    icon: "mapPin",
+    title: { en: "Location", ar: "الموقع" },
+    helper: { en: "City/country or remote preference shown in contact details.", ar: "المدينة/الدولة أو تفضيل العمل عن بعد كما يظهر في بيانات التواصل." },
+    placeholder: { en: "e.g., San Francisco, CA", ar: "مثلاً: رام الله، فلسطين" },
+    defaultValue: "San Francisco, CA"
+  },
+  {
+    id: "email",
+    icon: "mail",
+    title: { en: "Email", ar: "البريد الإلكتروني" },
+    helper: { en: "Use a professional email address.", ar: "استخدم بريدًا مهنيًا واضحًا." },
+    placeholder: { en: "name@example.com", ar: "name@example.com" },
+    defaultValue: "arjun@example.com"
+  },
+  {
+    id: "phone",
+    icon: "phone",
+    title: { en: "Phone", ar: "رقم الهاتف" },
+    helper: { en: "Add the phone number recruiters can use.", ar: "أضف رقم الهاتف الذي يستطيع مسؤولو التوظيف استخدامه." },
+    placeholder: { en: "+1 (555) 123-4567", ar: "+972 50 000 0000" },
+    defaultValue: "+1 (555) 123-4567"
+  },
+  {
+    id: "linkedin",
+    icon: "linkedin",
+    title: { en: "LinkedIn URL", ar: "رابط LinkedIn" },
+    helper: { en: "Add a clean LinkedIn profile URL.", ar: "أضف رابطًا واضحًا لحساب LinkedIn." },
+    placeholder: { en: "linkedin.com/in/your-name", ar: "linkedin.com/in/your-name" },
+    defaultValue: "linkedin.com/in/arjun"
   },
   {
     id: "skills",
@@ -34,6 +74,14 @@ export const interviewQuestions: InterviewQuestion[] = [
     placeholder: { en: "Describe your key projects", ar: "صف مشاريعك الرئيسية" },
     defaultValue: "TaskFlow — Project Management SaaS, InstaDeploy — Deployment Automation Tool",
     multiline: true
+  },
+  {
+    id: "education",
+    icon: "graduationCap",
+    title: { en: "Education", ar: "التعليم" },
+    helper: { en: "Degree, major, university, and graduation year when relevant.", ar: "الشهادة، التخصص، الجامعة، وسنة التخرج عند الحاجة." },
+    placeholder: { en: "B.S. Computer Science — Stanford University, 2018", ar: "بكالوريوس علوم الحاسب — جامعة ستانفورد، 2018" },
+    defaultValue: "B.S. Computer Science — Stanford University, 2018"
   },
   {
     id: "language",
@@ -109,3 +157,208 @@ export const faqItems = [
     a: { en: "The current starter saves drafts locally in the browser. If you add accounts later, connect a proper database and privacy policy.", ar: "النسخة الحالية تحفظ المسودات محليًا في المتصفح. عند إضافة الحسابات لاحقًا يجب ربط قاعدة بيانات وسياسة خصوصية واضحة." }
   }
 ];
+
+export const landingBadge: LocalizedText = {
+  en: "One smart AI interview",
+  ar: "مقابلة AI ذكية واحدة"
+};
+
+export const landingProblemIntro: LocalizedText = {
+  en: "The issue is not always the experience. It is often how the experience is presented.",
+  ar: "المشكلة ليست في الخبرة فقط؛ المشكلة غالبًا في طريقة عرض الخبرة."
+};
+
+export const landingTrustItems: LocalizedText[] = [
+  { en: "ATS-ready", ar: "جاهز لـ ATS" },
+  { en: "Arabic / English", ar: "عربي / إنجليزي" },
+  { en: "CV + LinkedIn", ar: "CV + LinkedIn" },
+  { en: "Guided interview", ar: "مقابلة موجهة" }
+];
+
+export const landingProblemCards: Array<{ title: LocalizedText; body: LocalizedText }> = [
+  { title: { en: "Weak wording", ar: "صياغة ضعيفة" }, body: { en: "Generic wording that hides real impact.", ar: "وصف عام لا يوضح الأثر الحقيقي." } },
+  { title: { en: "Missing keywords", ar: "كلمات مفتاحية مفقودة" }, body: { en: "The resume does not mirror the target role.", ar: "السيرة لا تتحدث بلغة الوظيفة." } },
+  { title: { en: "Poor structure", ar: "بنية غير مناسبة" }, body: { en: "Sections are unclear and hard to scan.", ar: "أقسام غير واضحة وصعبة القراءة." } },
+  { title: { en: "Cover letter from scratch", ar: "خطاب تقديم من الصفر" }, body: { en: "Every application starts from zero again.", ar: "كل تقديم يبدأ من نقطة الصفر." } }
+];
+
+export const landingFeatures: Array<{ title: LocalizedText; body: LocalizedText }> = [
+  { title: { en: "AI Interview", ar: "مقابلة AI" }, body: { en: "Smart questions turn experience into clear content.", ar: "أسئلة ذكية تحول الخبرة إلى محتوى واضح." } },
+  { title: { en: "Live Resume Builder", ar: "منشئ سيرة مباشر" }, body: { en: "See the resume improve while you answer.", ar: "شاهد السيرة تتحسن أثناء الإجابة." } },
+  { title: { en: "LinkedIn Assistant", ar: "مساعد LinkedIn" }, body: { en: "Stronger headline and about section.", ar: "عنوان وملخص أقوى لملفك المهني." } },
+  { title: { en: "Cover Letter", ar: "خطاب تقديم" }, body: { en: "A role-aware draft for the target company.", ar: "مسودة مخصصة للدور والشركة." } },
+  { title: { en: "ATS Review", ar: "مراجعة ATS" }, body: { en: "Score, missing keywords, and clear recommendations.", ar: "درجة، كلمات ناقصة، وتوصيات واضحة." } },
+  { title: { en: "Spell & Grammar Review", ar: "تدقيق لغوي" }, body: { en: "Catch common issues and generic phrasing.", ar: "التقاط أخطاء شائعة وصياغات عامة." } }
+];
+
+export const landingSteps: Array<{ title: LocalizedText; body: LocalizedText }> = [
+  { title: { en: "Answer smart questions", ar: "أجب على أسئلة ذكية" }, body: { en: "You do not need to write a professional CV from zero.", ar: "لا تحتاج أن تعرف كيف تكتب CV احترافي من الصفر." } },
+  { title: { en: "Review live improvements", ar: "راجع التحسينات مباشرة" }, body: { en: "Every section appears with practical recommendations.", ar: "كل قسم يظهر أمامك مع توصيات قابلة للتطبيق." } },
+  { title: { en: "Export your application kit", ar: "صدّر حزمة التقديم" }, body: { en: "Resume, LinkedIn, cover letter, and ATS review in one place.", ar: "السيرة، LinkedIn، خطاب التقديم، ومراجعة ATS في مكان واحد." } }
+];
+
+export const landingFinalCtaBody: LocalizedText = {
+  en: "Start with a short interview, then review your resume, LinkedIn, cover letter, and ATS score from one workspace.",
+  ar: "ابدأ بمقابلة قصيرة، ثم راجع السيرة وLinkedIn وخطاب التقديم وATS من مساحة واحدة."
+};
+
+export const productMockupCopy = {
+  title: { en: "AI Studio", ar: "استوديو AI" },
+  match: { en: "78% match", ar: "مطابقة 78%" },
+  interview: { en: "AI Interview", ar: "مقابلة الذكاء الاصطناعي" },
+  completed: { en: "5 of 8 completed", ar: "٥ من ٨ مكتملة" },
+  questions: [
+    { en: "Target role", ar: "الدور المستهدف" },
+    { en: "Top skills", ar: "المهارات" },
+    { en: "Job description", ar: "الوصف الوظيفي" },
+    { en: "Measured achievements", ar: "الإنجازات بالأرقام" }
+  ],
+  jobHint: { en: "Paste the role description to extract keywords...", ar: "الصق وصف الوظيفة لاستخراج الكلمات المفتاحية..." },
+  atsReady: { en: "ATS-ready", ar: "جاهز لـ ATS" },
+  insight: { en: "AI insight: Add 2–3 measurable results from your latest role.", ar: "اقتراح AI: أضف ٢–٣ نتائج رقمية من آخر دور." }
+};
+
+export const templateTips = {
+  title: { en: "Template tips", ar: "نصائح القوالب" },
+  items: [
+    { en: "Choose ATS templates for corporate roles because they reduce unnecessary visual noise.", ar: "اختر قوالب ATS للأدوار المؤسسية لأنها تقلل العناصر البصرية غير الضرورية." },
+    { en: "Choose Modern Tech when your technical projects and stack are the strongest proof.", ar: "اختر Modern Tech إذا كانت خبرتك التقنية ومشاريعك هي نقطة القوة الأساسية." },
+    { en: "Use Arabic Professional for Arabic or local applications that need clean RTL layout.", ar: "استخدم Arabic Professional للتقديمات العربية أو المحلية التي تحتاج ترتيب RTL مضبوط." }
+  ]
+};
+
+export const resultsCopy = {
+  badge: { en: "Social proof", ar: "إثبات اجتماعي" },
+  ctaBody: { en: "Open the studio or pick a suitable template first.", ar: "ابدأ من الاستوديو أو اختر قالبًا مناسبًا أولًا." },
+  stats: [
+    { value: "120+", label: { en: "CVs improved", ar: "سيرة محسّنة" } },
+    { value: "41", label: { en: "interview invitations", ar: "دعوة مقابلة" } },
+    { value: "18", label: { en: "confirmed job offers", ar: "عرض عمل مؤكد" } },
+    { value: "92/100", label: { en: "avg. ATS structure score", ar: "متوسط بنية ATS" } }
+  ],
+  before: [
+    { en: "Generic summary", ar: "ملخص عام" },
+    { en: "Missing keywords", ar: "كلمات مفتاحية ناقصة" },
+    { en: "Weak structure", ar: "بنية ضعيفة" },
+    { en: "No cover letter", ar: "لا يوجد خطاب تقديم" }
+  ],
+  after: [
+    { en: "Clear professional summary", ar: "ملخص مهني واضح" },
+    { en: "Job-aligned keywords", ar: "كلمات مرتبطة بالوظيفة" },
+    { en: "ATS-friendly structure", ar: "بنية مناسبة لـ ATS" },
+    { en: "LinkedIn + Cover Letter ready", ar: "LinkedIn + خطاب جاهز" }
+  ],
+  testimonials: [
+    { name: "Maya R.", role: "Frontend Engineer", quote: { en: "It helped me present my technical experience more clearly.", ar: "ساعدني أرتب خبرتي التقنية بشكل أوضح." }, result: { en: "Got interviews", ar: "مقابلات أكثر" } },
+    { name: "Omar K.", role: "Product Manager", quote: { en: "The job-description alignment was the most useful part.", ar: "المقارنة مع وصف الوظيفة كانت مفيدة جدًا." }, result: { en: "Improved match", ar: "تطابق أعلى" } },
+    { name: "Lina A.", role: "Data Analyst", quote: { en: "My LinkedIn profile became stronger and less generic.", ar: "صار ملف LinkedIn أقوى وأقل عمومية." }, result: { en: "Better LinkedIn", ar: "LinkedIn أفضل" } },
+    { name: "Sam T.", role: "Backend Developer", quote: { en: "It pushed me to add stronger impact and numbers.", ar: "أضاف تركيزًا واضحًا على الأثر والأرقام." }, result: { en: "Better ATS", ar: "ATS أفضل" } }
+  ]
+};
+
+export const legalCopy = {
+  privacy: {
+    eyebrow: { en: "Privacy guide", ar: "دليل الخصوصية" },
+    title: { en: "Privacy", ar: "الخصوصية" },
+    paragraphs: [
+      { en: "This starter saves drafts locally in the user's browser and does not add an accounts database yet.", ar: "النسخة الحالية تحفظ المسودات محليًا داخل متصفح المستخدم ولا تضيف قاعدة بيانات للحسابات بعد." },
+      { en: "When turning it into a production product, add a clear privacy policy, suitable encryption, access controls, and data deletion on request.", ar: "عند تحويله إلى منتج إنتاجي، أضف سياسة خصوصية واضحة، تشفيرًا مناسبًا، صلاحيات وصول، وحذف بيانات عند الطلب." }
+    ]
+  },
+  terms: {
+    eyebrow: { en: "Usage guide", ar: "دليل الاستخدام" },
+    title: { en: "Terms", ar: "الشروط" },
+    paragraphs: [
+      { en: "ApplyKit AI helps improve presentation and job alignment, but it does not guarantee interviews or job offers.", ar: "ApplyKit AI يساعد على تحسين عرض الخبرة وملاءمة الملف مع الوظيفة، لكنه لا يضمن الحصول على وظيفة أو مقابلة." },
+      { en: "Users should review every generated output before using it in an official application.", ar: "يجب على المستخدم مراجعة كل مخرج قبل استخدامه في تقديم رسمي." }
+    ]
+  }
+};
+
+export const studioCopy = {
+  improveCurrentSection: { en: "Improve this section", ar: "حسّن هذا القسم" },
+  generating: { en: "Generating...", ar: "جاري التوليد..." },
+  assistantName: { en: "AI", ar: "AI" },
+  userName: { en: "You", ar: "أنت" },
+  savedDraft: { en: "Draft saved locally.", ar: "تم حفظ المسودة محليًا." },
+  assistantGreeting: {
+    en: "Start with any field, then ask ApplyKit AI to improve the selected section. The live preview updates as you edit.",
+    ar: "ابدأ بأي حقل، ثم اطلب من ApplyKit AI تحسين القسم المحدد. المعاينة تتحدث أثناء التعديل."
+  },
+  suggestions: [
+    { en: "Make it more ATS-friendly", ar: "اجعلها أكثر ملاءمة لـ ATS" },
+    { en: "Make it more concise", ar: "اجعلها أكثر إيجازًا" },
+    { en: "Add measurable impact", ar: "أضف تأثيرًا قابلًا للقياس" },
+    { en: "Translate to Arabic", ar: "ترجمها للعربية" }
+  ],
+  resume: {
+    contact: { en: "Contact", ar: "التواصل" },
+    skills: { en: "Skills", ar: "المهارات" },
+    summary: { en: "Professional Summary", ar: "الملخص المهني" },
+    experience: { en: "Experience", ar: "الخبرة العملية" },
+    projects: { en: "Projects", ar: "المشاريع" },
+    education: { en: "Education", ar: "التعليم" },
+    atsReady: { en: "ATS-ready", ar: "جاهز لـ ATS" },
+    currentCompany: { en: "TechCorp Inc.", ar: "شركة تيك كورب" },
+    previousTitle: { en: "Software Engineer", ar: "مهندس برمجيات" },
+    previousCompany: { en: "StartupXYZ", ar: "StartupXYZ" },
+    bullets: [
+      { en: "Led development of TaskFlow, a project management SaaS serving 10,000+ users.", ar: "قاد تطوير منصة SaaS لإدارة المشاريع تخدم أكثر من 10,000 مستخدم." },
+      { en: "Improved API performance by 40% through caching and query optimization.", ar: "حسّن أداء API بنسبة 40% باستخدام caching وتحسين الاستعلامات." },
+      { en: "Mentored 3 junior engineers and established code quality standards.", ar: "أشرف على 3 مهندسين مبتدئين ووضع معايير جودة للكود." }
+    ],
+    previousBullets: [
+      { en: "Built deployment automation that reduced release time by 60%.", ar: "بنى أداة أتمتة قللت وقت النشر بنسبة 60%." },
+      { en: "Developed a React component library used across 8 products.", ar: "طوّر مكتبة مكونات React مستخدمة في 8 منتجات." }
+    ]
+  },
+  linkedin: {
+    headline: { en: "Headline", ar: "العنوان" },
+    about: { en: "About", ar: "نبذة" },
+    aiSuggestions: { en: "AI Suggestions", ar: "اقتراحات AI" },
+    suggestionOne: { en: "Add target role keywords for better visibility.", ar: "أضف كلمات الدور المستهدف لزيادة الظهور." },
+    suggestionTwo: { en: "Add a light call-to-action.", ar: "أضف دعوة بسيطة للتواصل." },
+    headlineSuffix: { en: "Building scalable SaaS products", ar: "بناء منتجات SaaS قابلة للتوسع" }
+  },
+  cover: {
+    companyName: { en: "Company Name", ar: "اسم الشركة" },
+    companyPlaceholder: { en: "e.g., Acme Corp", ar: "مثلاً: شركة أكمي" },
+    role: { en: "Role", ar: "الدور" },
+    greeting: { en: "Dear Hiring Manager,", ar: "عزيزي مدير التوظيف،" },
+    closing: { en: "Best regards,", ar: "أطيب التحيات،" }
+  },
+  ats: {
+    structureChecklist: { en: "Structure Checklist", ar: "قائمة التحقق من البنية" },
+    missingKeywords: { en: "Missing Keywords", ar: "الكلمات المفتاحية المفقودة" },
+    noCriticalGaps: { en: "No critical keyword gaps", ar: "لا توجد كلمات أساسية مفقودة" },
+    writingSignals: { en: "Spell & Grammar Signals", ar: "التدقيق اللغوي" },
+    noIssues: { en: "No obvious issues", ar: "لا توجد مشاكل واضحة" },
+    recommendations: { en: "Improvement Recommendations", ar: "توصيات التحسين" },
+    scoreHint: { en: "Strong structure", ar: "بنية قوية" },
+    matchHint: { en: "Good alignment", ar: "توافق جيد" },
+    missingHint: { en: "Needs attention", ar: "تحتاج انتباه" },
+    scoreBreakdown: { en: "Score Breakdown", ar: "تفصيل الدرجة" },
+    structure: { en: "Structure", ar: "البنية" },
+    keywordCoverage: { en: "Keyword coverage", ar: "تغطية الكلمات" },
+    measurableImpact: { en: "Measurable impact", ar: "الأثر القابل للقياس" },
+    contactQuality: { en: "Contact quality", ar: "جودة بيانات التواصل" },
+    jobKeywordMap: { en: "Job Keyword Map", ar: "خريطة كلمات الوظيفة" },
+    keywordMapHint: { en: "Keywords are extracted from the target job description and compared with the current resume content.", ar: "يتم استخراج الكلمات من الوصف الوظيفي ومقارنتها بمحتوى السيرة الحالية." },
+    weakBullets: { en: "Weak Bullet Detector", ar: "كاشف النقاط الضعيفة" },
+    noWeakBullets: { en: "No weak bullets detected", ar: "لا توجد نقاط ضعيفة واضحة" },
+    rewriteExample: { en: "Stronger rewrite pattern", ar: "نمط صياغة أقوى" },
+    checklist: [
+      { en: "Contact information", ar: "معلومات التواصل" },
+      { en: "Professional summary", ar: "ملخص مهني" },
+      { en: "Experience with metrics", ar: "خبرة مع أرقام" },
+      { en: "Skills section", ar: "قسم المهارات" },
+      { en: "Education", ar: "التعليم" },
+      { en: "Job keywords", ar: "كلمات الوظيفة" }
+    ],
+    recommendationsList: [
+      { en: "Add 2–3 more measurable achievements from your recent role.", ar: "أضف ٢–٣ إنجازات قابلة للقياس من آخر دور." },
+      { en: "Add missing keywords inside natural context.", ar: "أدخل الكلمات المفقودة داخل سياق طبيعي." },
+      { en: "Reduce generic phrases and add clear outcomes.", ar: "قلل العبارات العامة وزد نتائج واضحة." }
+    ]
+  }
+};

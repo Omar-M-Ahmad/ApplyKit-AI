@@ -23,15 +23,15 @@ The product helps users create a stronger:
 
 ## Main routes
 
-| Route | Purpose |
-| --- | --- |
-| `/en` / `/ar` | Landing page |
-| `/en/studio` / `/ar/studio` | AI CV workspace |
-| `/en/templates` / `/ar/templates` | Resume templates |
-| `/en/results` / `/ar/results` | Customer results and testimonials |
-| `/en/faq` / `/ar/faq` | FAQ |
-| `/en/privacy` / `/ar/privacy` | Privacy page |
-| `/en/terms` / `/ar/terms` | Terms page |
+| Route                             | Purpose                           |
+| --------------------------------- | --------------------------------- |
+| `/en` / `/ar`                     | Landing page                      |
+| `/en/studio` / `/ar/studio`       | AI CV workspace                   |
+| `/en/templates` / `/ar/templates` | Resume templates                  |
+| `/en/results` / `/ar/results`     | Customer results and testimonials |
+| `/en/faq` / `/ar/faq`             | FAQ                               |
+| `/en/privacy` / `/ar/privacy`     | Privacy page                      |
+| `/en/terms` / `/ar/terms`         | Terms page                        |
 
 ## AI setup
 
@@ -82,3 +82,20 @@ pnpm build
 - English uses LTR layout and Inter font.
 - Draft saving currently uses browser `localStorage`.
 - Export PDF uses the browser print flow for a clean first production-ready starter.
+
+## Phase 2 product improvements
+
+This version adds a stronger ATS and job-matching layer inside the AI Studio:
+
+- Resume score breakdown: structure, keyword coverage, measurable impact, and contact quality.
+- Job keyword extraction from the pasted target job description.
+- Missing keyword map with present/missing indicators.
+- Weak bullet detector for generic or non-measurable achievements.
+- Rewrite pattern example to guide users toward stronger resume bullets.
+
+Recommended validation after changes:
+
+```bash
+pnpm typecheck
+pnpm build
+```

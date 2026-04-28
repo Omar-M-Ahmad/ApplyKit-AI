@@ -11,8 +11,11 @@ import {
   Download,
   FileText,
   Globe,
+  GraduationCap,
   Linkedin,
   Mail,
+  MapPin,
+  Phone,
   Printer,
   Rocket,
   Save,
@@ -20,7 +23,8 @@ import {
   Shield,
   Sparkles,
   Target,
-  TrendingUp
+  TrendingUp,
+  User
 } from "lucide-react";
 import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
@@ -29,17 +33,23 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import type { Locale } from "@/i18n/routing";
-import { interviewQuestions } from "@/lib/content";
-import { buildSummary, defaultDraft, detectWritingIssues, getAtsScore, getCompletedCount, getJobMatch, getMissingKeywords } from "@/lib/resume";
-import type { ChatMessage, OutputTab, ResumeDraft } from "@/lib/types";
-import { pick } from "@/lib/types";
+import { interviewQuestions, studioCopy } from "@/lib/content";
+import { buildRewriteExample, buildSummary, defaultDraft, detectWritingIssues, findWeakBullets, getAtsScore, getCompletedCount, getInitials, getJobMatch, getKeywordInsights, getMissingKeywords, getResumeScoreBreakdown, getTargetKeywords } from "@/lib/resume";
+import type { AiChatResponse, ChatMessage, OutputTab, ResumeDraft } from "@/lib/types";
+import { getTextDirection, pick } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const iconMap = {
+  user: User,
   briefcase: Briefcase,
   clock: Clock,
+  mapPin: MapPin,
+  mail: Mail,
+  phone: Phone,
+  linkedin: Linkedin,
   code: Code,
   rocket: Rocket,
+  graduationCap: GraduationCap,
   globe: Globe,
   fileText: FileText,
   trendingUp: TrendingUp,
@@ -50,11 +60,12 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
   const t = useTranslations("Studio");
   const common = useTranslations("Common");
   const [draft, setDraft] = useState<ResumeDraft>(defaultDraft);
-  const [expandedId, setExpandedId] = useState<string>("jobDescription");
+  const [expandedId, setExpandedId] = useState<keyof ResumeDraft>("fullName");
   const [activeTab, setActiveTab] = useState<OutputTab>("resume");
   const [chatInput, setChatInput] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [error, setError] = useState("");
+  const [saveStatus, setSaveStatus] = useState("");
   const [isPending, startTransition] = useTransition();
 
   const completed = getCompletedCount(draft);
@@ -62,7 +73,9 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
   const atsScore = getAtsScore(draft);
   const jobMatch = getJobMatch(draft);
   const missingKeywords = getMissingKeywords(draft);
+  const scoreBreakdown = getResumeScoreBreakdown(draft);
   const currentQuestion = interviewQuestions.find((question) => question.id === expandedId) || interviewQuestions[0];
+  const suggestions = studioCopy.suggestions.map((suggestion) => pick(locale, suggestion));
 
   useEffect(() => {
     const stored = window.localStorage.getItem("applykit-draft");
@@ -77,19 +90,28 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
 
   function updateField(id: keyof ResumeDraft, value: string) {
     setDraft((current) => ({ ...current, [id]: value }));
+    setSaveStatus("");
   }
 
   function saveDraft() {
     window.localStorage.setItem("applykit-draft", JSON.stringify(draft));
+    setSaveStatus(pick(locale, studioCopy.savedDraft));
   }
 
   function printPage() {
     window.print();
   }
 
+  function goToNextQuestion(sectionId: keyof ResumeDraft) {
+    const currentIndex = interviewQuestions.findIndex((question) => question.id === sectionId);
+    const nextQuestion = interviewQuestions[currentIndex + 1];
+    if (nextQuestion) setExpandedId(nextQuestion.id);
+  }
+
   function sendToAI(promptOverride?: string) {
     const prompt = promptOverride || chatInput;
-    if (!prompt.trim() && !draft[currentQuestion.id as keyof ResumeDraft]?.trim()) return;
+    const currentValue = draft[currentQuestion.id];
+    if (!prompt.trim() && !currentValue?.trim()) return;
 
     setError("");
     const userMessage: ChatMessage = { role: "user", content: prompt || pick(locale, currentQuestion.title) };
@@ -103,25 +125,27 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             locale,
+            sectionId: currentQuestion.id,
             section: pick(locale, currentQuestion.title),
             prompt,
-            currentValue: draft[currentQuestion.id as keyof ResumeDraft],
+            currentValue,
             draft
           })
         });
 
         if (!response.ok) throw new Error("AI request failed");
-        const data = (await response.json()) as { reply: string; source: "gemini" | "local" };
+        const data = (await response.json()) as AiChatResponse;
+
+        if (data.suggestedValue?.trim()) {
+          updateField(currentQuestion.id, data.suggestedValue.trim());
+        }
+
         setMessages((current) => [...current, { role: "assistant", content: data.reply, source: data.source }]);
       } catch {
         setError(t("aiError"));
       }
     });
   }
-
-  const suggestions = locale === "ar"
-    ? ["اجعلها أكثر ملاءمة لـ ATS", "اجعلها أكثر إيجازًا", "أضف تأثيرًا قابلًا للقياس", "ترجمها للإنجليزية"]
-    : ["Make it more ATS-friendly", "Make it more concise", "Add measurable impact", "Translate to Arabic"];
 
   return (
     <div className="mx-auto max-w-375 px-4 py-5 sm:px-6 lg:px-8">
@@ -137,8 +161,9 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
         printLabel={common("print")}
         exportLabel={common("exportPdf")}
       />
+      {saveStatus && <p className="no-print mt-3 text-xs text-success">{saveStatus}</p>}
 
-      <div className={cn("mt-5 grid min-h-[calc(100vh-185px)] gap-5 lg:grid-cols-[0.42fr_0.58fr]", locale === "ar" && "lg:[&>*:first-child]:order-2")}>
+      <div className="mt-5 grid min-h-[calc(100vh-185px)] gap-5 lg:grid-cols-[0.42fr_0.58fr]">
         <InterviewPanel
           locale={locale}
           draft={draft}
@@ -154,6 +179,7 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
           isPending={isPending}
           messages={messages}
           error={error}
+          goToNextQuestion={goToNextQuestion}
         />
 
         <OutputPanel
@@ -164,6 +190,7 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
           atsScore={atsScore}
           jobMatch={jobMatch}
           missingKeywords={missingKeywords}
+          scoreBreakdown={scoreBreakdown}
         />
       </div>
     </div>
@@ -209,13 +236,13 @@ function TopWorkspaceBar({ locale, progress, atsScore, jobMatch, missingCount, o
   );
 }
 
-function InterviewPanel({ locale, draft, completed, progress, expandedId, setExpandedId, updateField, sendToAI, suggestions, chatInput, setChatInput, isPending, messages, error }: {
+function InterviewPanel({ locale, draft, completed, progress, expandedId, setExpandedId, updateField, sendToAI, suggestions, chatInput, setChatInput, isPending, messages, error, goToNextQuestion }: {
   locale: Locale;
   draft: ResumeDraft;
   completed: number;
   progress: number;
-  expandedId: string;
-  setExpandedId: (id: string) => void;
+  expandedId: keyof ResumeDraft;
+  setExpandedId: (id: keyof ResumeDraft) => void;
   updateField: (id: keyof ResumeDraft, value: string) => void;
   sendToAI: (prompt?: string) => void;
   suggestions: string[];
@@ -224,8 +251,10 @@ function InterviewPanel({ locale, draft, completed, progress, expandedId, setExp
   isPending: boolean;
   messages: ChatMessage[];
   error: string;
+  goToNextQuestion: (sectionId: keyof ResumeDraft) => void;
 }) {
   const t = useTranslations("Studio");
+  const direction = getTextDirection(locale);
 
   return (
     <Card className="flex max-h-[calc(100vh-185px)] min-h-180 flex-col overflow-hidden">
@@ -252,7 +281,7 @@ function InterviewPanel({ locale, draft, completed, progress, expandedId, setExp
         {interviewQuestions.map((question) => {
           const Icon = iconMap[question.icon as keyof typeof iconMap];
           const isExpanded = expandedId === question.id;
-          const value = draft[question.id as keyof ResumeDraft];
+          const value = draft[question.id];
           const completedQuestion = value.trim().length > 0;
           return (
             <div key={question.id} className={cn("rounded-xl border transition", isExpanded ? "border-primary bg-primary/5" : "border-border bg-card hover:border-primary/30")}>
@@ -272,14 +301,15 @@ function InterviewPanel({ locale, draft, completed, progress, expandedId, setExp
                   <p className="text-xs leading-5 text-muted-foreground">{pick(locale, question.helper)}</p>
                   <textarea
                     spellCheck
-                    className="focus-ring min-h-44 w-full resize-none rounded-lg border border-border bg-background p-3 text-sm leading-6"
+                    dir={direction}
+                    className="focus-ring min-h-36 w-full resize-none rounded-lg border border-border bg-background p-3 text-sm leading-6"
                     placeholder={pick(locale, question.placeholder)}
                     value={value}
-                    onChange={(event) => updateField(question.id as keyof ResumeDraft, event.target.value)}
+                    onChange={(event) => updateField(question.id, event.target.value)}
                   />
                   <div className="flex flex-wrap gap-2">
-                    <Button type="button" size="sm">{t("continue")}</Button>
-                    <Button type="button" size="sm" variant="secondary" disabled={isPending} onClick={() => sendToAI(`${locale === "ar" ? "حسن هذا القسم" : "Improve this section"}: ${value}`)}>
+                    <Button type="button" size="sm" onClick={() => goToNextQuestion(question.id)}>{t("continue")}</Button>
+                    <Button type="button" size="sm" variant="secondary" disabled={isPending} onClick={() => sendToAI(`${pick(locale, studioCopy.improveCurrentSection)}: ${value}`)}>
                       <Sparkles className="h-3.5 w-3.5" /> {t("improve")}
                     </Button>
                   </div>
@@ -301,7 +331,7 @@ function InterviewPanel({ locale, draft, completed, progress, expandedId, setExp
             placeholder={t("chatPlaceholder")}
             className="focus-ring h-11 w-full rounded-lg border border-border bg-background px-4 pe-12 text-sm"
           />
-          <button type="button" onClick={() => sendToAI()} disabled={isPending} className="absolute inset-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md bg-primary text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60">
+          <button type="button" onClick={() => sendToAI()} disabled={isPending} className="absolute inset-e-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md bg-primary text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60">
             <Send className="h-4 w-4" />
           </button>
         </div>
@@ -312,24 +342,23 @@ function InterviewPanel({ locale, draft, completed, progress, expandedId, setExp
             </button>
           ))}
         </div>
-        {(messages.length > 0 || error || isPending) && (
-          <div className="mt-3 max-h-40 space-y-2 overflow-y-auto rounded-lg border border-border bg-background p-3 text-xs leading-5">
-            {messages.slice(-4).map((message, index) => (
-              <div key={`${message.role}-${index}`} className={cn(message.role === "assistant" ? "text-foreground" : "text-muted-foreground")}>
-                <strong>{message.role === "assistant" ? "AI" : "You"}:</strong> {message.content}
-                {message.source && <div className="mt-1 text-[10px] text-muted-foreground">{message.source === "gemini" ? t("sourceGemini") : t("sourceLocal")}</div>}
-              </div>
-            ))}
-            {isPending && <div className="text-muted-foreground">{locale === "ar" ? "جاري التوليد..." : "Generating..."}</div>}
-            {error && <div className="text-destructive">{error}</div>}
-          </div>
-        )}
+        <div className="mt-3 max-h-40 space-y-2 overflow-y-auto rounded-lg border border-border bg-background p-3 text-xs leading-5">
+          {messages.length === 0 && <div className="text-muted-foreground">{pick(locale, studioCopy.assistantGreeting)}</div>}
+          {messages.slice(-4).map((message, index) => (
+            <div key={`${message.role}-${index}`} className={cn(message.role === "assistant" ? "text-foreground" : "text-muted-foreground")}>
+              <strong>{message.role === "assistant" ? pick(locale, studioCopy.assistantName) : pick(locale, studioCopy.userName)}:</strong> {message.content}
+              {message.source && <div className="mt-1 text-[10px] text-muted-foreground">{message.source === "gemini" ? t("sourceGemini") : t("sourceLocal")}</div>}
+            </div>
+          ))}
+          {isPending && <div className="text-muted-foreground">{pick(locale, studioCopy.generating)}</div>}
+          {error && <div className="text-destructive">{error}</div>}
+        </div>
       </div>
     </Card>
   );
 }
 
-function OutputPanel({ locale, draft, activeTab, setActiveTab, atsScore, jobMatch, missingKeywords }: {
+function OutputPanel({ locale, draft, activeTab, setActiveTab, atsScore, jobMatch, missingKeywords, scoreBreakdown }: {
   locale: Locale;
   draft: ResumeDraft;
   activeTab: OutputTab;
@@ -337,6 +366,7 @@ function OutputPanel({ locale, draft, activeTab, setActiveTab, atsScore, jobMatc
   atsScore: number;
   jobMatch: number;
   missingKeywords: string[];
+  scoreBreakdown: ReturnType<typeof getResumeScoreBreakdown>;
 }) {
   const t = useTranslations("Studio");
   const tabs: { id: OutputTab; label: string; icon: typeof FileText }[] = [
@@ -348,8 +378,8 @@ function OutputPanel({ locale, draft, activeTab, setActiveTab, atsScore, jobMatc
 
   return (
     <Card className="flex max-h-[calc(100vh-185px)] min-h-180 flex-col overflow-hidden">
-      <div className="flex flex-col gap-3 border-b border-border p-4 xl:flex-row xl:items-center xl:justify-between">
-        <div className="flex items-center gap-3">
+      <div className="border-b border-border grid grid-cols-[0.34fr_0.66fr] p-4 xl:items-center">
+        <div className="grid grid-cols-1 space-y-2">
           <h2 className="text-base font-semibold">{t("livePreview")}</h2>
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Circle className="h-2 w-2 fill-success text-success" />
@@ -369,7 +399,7 @@ function OutputPanel({ locale, draft, activeTab, setActiveTab, atsScore, jobMatc
         {activeTab === "resume" && <ResumePreview locale={locale} draft={draft} />}
         {activeTab === "linkedin" && <LinkedInPreview locale={locale} draft={draft} />}
         {activeTab === "cover" && <CoverLetterPreview locale={locale} draft={draft} />}
-        {activeTab === "ats" && <ATSReview locale={locale} draft={draft} atsScore={atsScore} jobMatch={jobMatch} missingKeywords={missingKeywords} />}
+        {activeTab === "ats" && <ATSReview locale={locale} draft={draft} atsScore={atsScore} jobMatch={jobMatch} missingKeywords={missingKeywords} scoreBreakdown={scoreBreakdown} />}
       </div>
       <div className="border-t border-border px-5 py-3 text-xs text-muted-foreground no-print">
         {t("bottomStatus")} <span className="text-primary">Resume • LinkedIn • Cover Letter • ATS Review</span>
@@ -381,60 +411,47 @@ function OutputPanel({ locale, draft, activeTab, setActiveTab, atsScore, jobMatc
 function ResumePreview({ locale, draft }: { locale: Locale; draft: ResumeDraft }) {
   const summary = buildSummary(draft, locale);
   const skills = draft.skills.split(",").map((skill) => skill.trim()).filter(Boolean).slice(0, 9);
-  const isAr = locale === "ar";
+  const copy = studioCopy.resume;
 
   return (
     <div className="mx-auto max-w-[210mm]">
-      <div className="print-area overflow-hidden rounded-xl border border-border bg-card paper-shadow" dir={isAr ? "rtl" : "ltr"}>
+      <div className="print-area overflow-hidden rounded-xl border border-border bg-card paper-shadow" dir={getTextDirection(locale)}>
         <div className="flex min-h-180">
           <aside className="w-1/3 bg-[#071A33] p-6 text-white">
-            <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-white/10 text-2xl font-semibold">AC</div>
-            <h1 className="text-xl font-bold">{isAr ? "أرجون شوهان" : "Arjun Chauhan"}</h1>
-            <p className="mt-1 text-sm text-white/70">{isAr ? "مهندس برمجيات أول" : draft.targetRole}</p>
-            <SectionTitle light>{isAr ? "التواصل" : "Contact"}</SectionTitle>
+            <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-white/10 text-2xl font-semibold">{getInitials(draft.fullName)}</div>
+            <h1 className="text-xl font-bold">{draft.fullName}</h1>
+            <p className="mt-1 text-sm text-white/70">{draft.targetRole}</p>
+            <SectionTitle light>{pick(locale, copy.contact)}</SectionTitle>
             <div className="space-y-2 text-xs text-white/80">
-              <p>San Francisco, CA</p>
-              <p>arjun@example.com</p>
-              <p>+1 (555) 123-4567</p>
-              <p>linkedin.com/in/arjun</p>
+              <p>{draft.location}</p>
+              <p>{draft.email}</p>
+              <p>{draft.phone}</p>
+              <p>{draft.linkedin}</p>
             </div>
-            <SectionTitle light>{isAr ? "المهارات" : "Skills"}</SectionTitle>
+            <SectionTitle light>{pick(locale, copy.skills)}</SectionTitle>
             <div className="flex flex-wrap gap-1.5">
               {skills.map((skill) => <span key={skill} className="rounded bg-white/10 px-2 py-1 text-[10px]">{skill}</span>)}
             </div>
           </aside>
           <main className="flex-1 space-y-5 p-6">
             <section>
-              <SectionTitle>{isAr ? "الملخص المهني" : "Professional Summary"}</SectionTitle>
+              <SectionTitle>{pick(locale, copy.summary)}</SectionTitle>
               <p className="text-xs leading-6 text-muted-foreground">{summary}</p>
             </section>
             <section>
-              <SectionTitle>{isAr ? "الخبرة العملية" : "Experience"}</SectionTitle>
-              <ExperienceItem title={isAr ? "مهندس برمجيات أول" : draft.targetRole} company={isAr ? "شركة تيك كورب" : "TechCorp Inc."} years="2021 - Present" bullets={[
-                isAr ? "قاد تطوير منصة SaaS لإدارة المشاريع تخدم أكثر من 10,000 مستخدم." : "Led development of TaskFlow, a project management SaaS serving 10,000+ users.",
-                isAr ? "حسّن أداء API بنسبة 40% باستخدام caching وتحسين الاستعلامات." : "Improved API performance by 40% through caching and query optimization.",
-                isAr ? "أشرف على 3 مهندسين مبتدئين ووضع معايير جودة للكود." : "Mentored 3 junior engineers and established code quality standards."
-              ]} />
-              <ExperienceItem title={isAr ? "مهندس برمجيات" : "Software Engineer"} company="StartupXYZ" years="2018 - 2021" bullets={[
-                isAr ? "بنى أداة أتمتة قللت وقت النشر بنسبة 60%." : "Built deployment automation that reduced release time by 60%.",
-                isAr ? "طوّر مكتبة مكونات React مستخدمة في 8 منتجات." : "Developed a React component library used across 8 products."
-              ]} />
+              <SectionTitle>{pick(locale, copy.experience)}</SectionTitle>
+              <ExperienceItem title={draft.targetRole} company={pick(locale, copy.currentCompany)} years="2021 - Present" bullets={copy.bullets.map((bullet) => pick(locale, bullet))} />
+              <ExperienceItem title={pick(locale, copy.previousTitle)} company={pick(locale, copy.previousCompany)} years="2018 - 2021" bullets={copy.previousBullets.map((bullet) => pick(locale, bullet))} />
             </section>
             <section>
-              <SectionTitle>{isAr ? "المشاريع" : "Projects"}</SectionTitle>
+              <SectionTitle>{pick(locale, copy.projects)}</SectionTitle>
               <p className="text-xs leading-6 text-muted-foreground">{draft.projects}</p>
             </section>
             <section>
-              <SectionTitle>{isAr ? "التعليم" : "Education"}</SectionTitle>
-              <div className="flex justify-between gap-3 text-xs">
-                <div>
-                  <p className="font-semibold">{isAr ? "بكالوريوس علوم الحاسب" : "B.S. Computer Science"}</p>
-                  <p className="text-primary">{isAr ? "جامعة ستانفورد" : "Stanford University"}</p>
-                </div>
-                <span className="text-muted-foreground">2014 - 2018</span>
-              </div>
+              <SectionTitle>{pick(locale, copy.education)}</SectionTitle>
+              <p className="text-xs leading-6 text-muted-foreground">{draft.education}</p>
             </section>
-            <Badge tone="success"><Shield className="h-3.5 w-3.5" /> {isAr ? "جاهز لـ ATS" : "ATS-ready"}</Badge>
+            <Badge tone="success"><Shield className="h-3.5 w-3.5" /> {pick(locale, copy.atsReady)}</Badge>
           </main>
         </div>
       </div>
@@ -462,56 +479,177 @@ function ExperienceItem({ title, company, years, bullets }: { title: string; com
 }
 
 function LinkedInPreview({ locale, draft }: { locale: Locale; draft: ResumeDraft }) {
-  const isAr = locale === "ar";
+  const copy = studioCopy.linkedin;
+  const skillDelimiter = { en: ", ", ar: "، " }[locale];
+  const skills = draft.skills.split(",").map((skill) => skill.trim()).filter(Boolean).slice(0, 3).join(skillDelimiter);
+  const about = {
+    en: `I build scalable digital products with ${draft.experience} of experience. I focus on turning requirements into production-ready systems, improving performance, and creating maintainable solutions.\n\nSelected impact: ${draft.achievements}`,
+    ar: `أعمل على بناء منتجات رقمية قابلة للتوسع بخبرة ${draft.experience}. أركز على تحويل المتطلبات إلى أنظمة إنتاجية واضحة، وتحسين الأداء، وبناء حلول عملية قابلة للصيانة.\n\nأبرز إنجازاتي: ${draft.achievements}`
+  };
+
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <Card className="p-6"><h3 className="mb-3 text-sm font-semibold">{isAr ? "العنوان" : "Headline"}</h3><p className="text-sm">{isAr ? `مهندس برمجيات أول | ${draft.skills.split(",").slice(0, 3).join("، ")} | بناء منتجات SaaS قابلة للتوسع` : `${draft.targetRole} | ${draft.skills.split(",").slice(0, 3).join(", ")} | Building scalable SaaS products`}</p></Card>
-      <Card className="p-6"><h3 className="mb-3 text-sm font-semibold">{isAr ? "نبذة" : "About"}</h3><p className="whitespace-pre-line text-sm leading-7 text-muted-foreground">{isAr ? `أعمل على بناء منتجات رقمية قابلة للتوسع بخبرة ${draft.experience}. أركز على تحويل المتطلبات إلى أنظمة إنتاجية واضحة، وتحسين الأداء، وبناء حلول عملية قابلة للصيانة.\n\nأبرز إنجازاتي: ${draft.achievements}` : `I build scalable digital products with ${draft.experience} of experience. I focus on turning requirements into production-ready systems, improving performance, and creating maintainable solutions.\n\nSelected impact: ${draft.achievements}`}</p></Card>
-      <Card className="border-primary/20 bg-primary/5 p-5"><h4 className="mb-2 flex items-center gap-2 text-xs font-semibold"><Sparkles className="h-4 w-4 text-primary" />{isAr ? "اقتراحات AI" : "AI Suggestions"}</h4><ul className="space-y-1 text-xs leading-5 text-muted-foreground"><li>• {isAr ? "أضف كلمات الدور المستهدف لزيادة الظهور." : "Add target role keywords for better visibility."}</li><li>• {isAr ? "أضف دعوة بسيطة للتواصل." : "Add a light call-to-action."}</li></ul></Card>
+      <Card className="p-6"><h3 className="mb-3 text-sm font-semibold">{pick(locale, copy.headline)}</h3><p className="text-sm">{draft.targetRole} | {skills} | {pick(locale, copy.headlineSuffix)}</p></Card>
+      <Card className="p-6"><h3 className="mb-3 text-sm font-semibold">{pick(locale, copy.about)}</h3><p className="whitespace-pre-line text-sm leading-7 text-muted-foreground">{about[locale]}</p></Card>
+      <Card className="border-primary/20 bg-primary/5 p-5"><h4 className="mb-2 flex items-center gap-2 text-xs font-semibold"><Sparkles className="h-4 w-4 text-primary" />{pick(locale, copy.aiSuggestions)}</h4><ul className="space-y-1 text-xs leading-5 text-muted-foreground"><li>• {pick(locale, copy.suggestionOne)}</li><li>• {pick(locale, copy.suggestionTwo)}</li></ul></Card>
     </div>
   );
 }
 
 function CoverLetterPreview({ locale, draft }: { locale: Locale; draft: ResumeDraft }) {
-  const isAr = locale === "ar";
+  const copy = studioCopy.cover;
+  const paragraphs = {
+    en: [
+      pick(locale, copy.greeting),
+      `I am writing to express my interest in the ${draft.targetRole} role. I bring ${draft.experience} of experience building scalable applications, with a focus on ${draft.skills}.`,
+      `Selected impact includes: ${draft.achievements}. I believe this experience can bring clear value to your team.`,
+      `${pick(locale, copy.closing)}\n${draft.fullName}`
+    ],
+    ar: [
+      pick(locale, copy.greeting),
+      `أكتب للتعبير عن اهتمامي بدور ${draft.targetRole}. أمتلك خبرة ${draft.experience} في بناء تطبيقات قابلة للتوسع، مع تركيز على ${draft.skills}.`,
+      `من أبرز إنجازاتي: ${draft.achievements}. أرى أن هذه الخبرة يمكن أن تضيف قيمة واضحة للفريق.`,
+      `${pick(locale, copy.closing)}\n${draft.fullName}`
+    ]
+  };
+
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <Card className="grid gap-4 p-6 sm:grid-cols-2">
-        <label className="text-xs text-muted-foreground">{isAr ? "اسم الشركة" : "Company Name"}<input className="focus-ring mt-1 h-9 w-full rounded-lg border border-border bg-background px-3 text-sm" placeholder={isAr ? "مثلاً: شركة أكمي" : "e.g., Acme Corp"} /></label>
-        <label className="text-xs text-muted-foreground">{isAr ? "الدور" : "Role"}<input className="focus-ring mt-1 h-9 w-full rounded-lg border border-border bg-background px-3 text-sm" defaultValue={draft.targetRole} /></label>
+        <label className="text-xs text-muted-foreground">{pick(locale, copy.companyName)}<input className="focus-ring mt-1 h-9 w-full rounded-lg border border-border bg-background px-3 text-sm" placeholder={pick(locale, copy.companyPlaceholder)} /></label>
+        <label className="text-xs text-muted-foreground">{pick(locale, copy.role)}<input className="focus-ring mt-1 h-9 w-full rounded-lg border border-border bg-background px-3 text-sm" defaultValue={draft.targetRole} /></label>
       </Card>
-      <Card className="p-6"><div className="space-y-4 text-sm leading-7 text-muted-foreground" dir={isAr ? "rtl" : "ltr"}><p>{isAr ? "عزيزي مدير التوظيف،" : "Dear Hiring Manager,"}</p><p>{isAr ? `أكتب للتعبير عن اهتمامي بدور ${draft.targetRole}. أمتلك خبرة ${draft.experience} في بناء تطبيقات قابلة للتوسع، مع تركيز على ${draft.skills}.` : `I am writing to express my interest in the ${draft.targetRole} role. I bring ${draft.experience} of experience building scalable applications, with a focus on ${draft.skills}.`}</p><p>{isAr ? `من أبرز إنجازاتي: ${draft.achievements}. أرى أن هذه الخبرة يمكن أن تضيف قيمة واضحة للفريق.` : `Selected impact includes: ${draft.achievements}. I believe this experience can bring clear value to your team.`}</p><p>{isAr ? "أطيب التحيات،\nأرجون شوهان" : "Best regards,\nArjun Chauhan"}</p></div></Card>
+      <Card className="p-6"><div className="space-y-4 whitespace-pre-line text-sm leading-7 text-muted-foreground" dir={getTextDirection(locale)}>{paragraphs[locale].map((paragraph) => <p key={paragraph}>{paragraph}</p>)}</div></Card>
     </div>
   );
 }
 
-function ATSReview({ locale, draft, atsScore, jobMatch, missingKeywords }: { locale: Locale; draft: ResumeDraft; atsScore: number; jobMatch: number; missingKeywords: string[] }) {
-  const isAr = locale === "ar";
+function ATSReview({ locale, draft, atsScore, jobMatch, missingKeywords, scoreBreakdown }: {
+  locale: Locale;
+  draft: ResumeDraft;
+  atsScore: number;
+  jobMatch: number;
+  missingKeywords: string[];
+  scoreBreakdown: ReturnType<typeof getResumeScoreBreakdown>;
+}) {
+  const t = useTranslations("Studio");
+  const copy = studioCopy.ats;
   const issues = useMemo(() => detectWritingIssues(`${draft.targetRole} ${draft.projects} ${draft.achievements}`), [draft]);
+  const keywordInsights = useMemo(() => getKeywordInsights(draft), [draft]);
+  const targetKeywords = useMemo(() => getTargetKeywords(draft), [draft]);
+  const weakBullets = useMemo(() => findWeakBullets(draft), [draft]);
+  const rewriteExample = useMemo(() => buildRewriteExample(draft, locale), [draft, locale]);
   const checklist = [
-    { label: isAr ? "معلومات التواصل" : "Contact information", ok: true },
-    { label: isAr ? "ملخص مهني" : "Professional summary", ok: true },
-    { label: isAr ? "خبرة مع أرقام" : "Experience with metrics", ok: /\d/.test(draft.achievements) },
-    { label: isAr ? "قسم المهارات" : "Skills section", ok: draft.skills.length > 10 },
-    { label: isAr ? "التعليم" : "Education", ok: true },
-    { label: isAr ? "كلمات الوظيفة" : "Job keywords", ok: missingKeywords.length <= 2 }
+    { label: pick(locale, copy.checklist[0]), ok: Boolean(draft.fullName && draft.email && draft.phone) },
+    { label: pick(locale, copy.checklist[1]), ok: true },
+    { label: pick(locale, copy.checklist[2]), ok: /\d/.test(draft.achievements) },
+    { label: pick(locale, copy.checklist[3]), ok: draft.skills.length > 10 },
+    { label: pick(locale, copy.checklist[4]), ok: draft.education.length > 4 },
+    { label: pick(locale, copy.checklist[5]), ok: missingKeywords.length <= Math.max(1, Math.ceil(targetKeywords.length * 0.25)) }
   ];
 
   return (
     <div className="space-y-5">
       <div className="grid gap-4 md:grid-cols-3">
-        <ScoreCard label={isAr ? "درجة ATS" : "ATS Score"} value={`${atsScore}`} hint={isAr ? "بنية قوية" : "Strong structure"} />
-        <ScoreCard label={isAr ? "تطابق الوظيفة" : "Job Match"} value={`${jobMatch}%`} hint={isAr ? "توافق جيد" : "Good alignment"} />
-        <ScoreCard label={isAr ? "كلمات مفقودة" : "Missing Keywords"} value={`${missingKeywords.length}`} hint={isAr ? "تحتاج انتباه" : "Needs attention"} tone="warning" />
+        <ScoreCard label={t("atsScore")} value={`${atsScore}`} hint={pick(locale, copy.scoreHint)} />
+        <ScoreCard label={t("jobMatch")} value={`${jobMatch}%`} hint={pick(locale, copy.matchHint)} />
+        <ScoreCard label={t("missingKeywords")} value={`${missingKeywords.length}`} hint={pick(locale, copy.missingHint)} tone="warning" />
       </div>
-      <Card className="p-6"><h3 className="mb-4 text-sm font-semibold">{isAr ? "قائمة التحقق من البنية" : "Structure Checklist"}</h3><div className="space-y-2.5">{checklist.map((item) => <div key={item.label} className="flex items-center gap-3"><span className={cn("flex h-5 w-5 items-center justify-center rounded-full text-xs", item.ok ? "bg-success/10 text-success" : "bg-warning/10 text-warning")}>{item.ok ? "✓" : "!"}</span><span className="text-xs">{item.label}</span></div>)}</div></Card>
-      <Card className="p-6"><h3 className="mb-4 text-sm font-semibold">{isAr ? "الكلمات المفتاحية المفقودة" : "Missing Keywords"}</h3><div className="flex flex-wrap gap-2">{missingKeywords.length ? missingKeywords.map((keyword) => <Badge key={keyword} tone="warning">{keyword}</Badge>) : <Badge tone="success">{isAr ? "لا توجد كلمات أساسية مفقودة" : "No critical keyword gaps"}</Badge>}</div></Card>
-      <Card className="p-6"><h3 className="mb-4 text-sm font-semibold">{isAr ? "التدقيق اللغوي" : "Spell & Grammar Signals"}</h3><div className="flex flex-wrap gap-2">{issues.length ? issues.map((issue) => <Badge key={issue} tone="warning">{issue}</Badge>) : <Badge tone="success">{isAr ? "لا توجد مشاكل واضحة" : "No obvious issues"}</Badge>}</div></Card>
-      <Card className="border-primary/20 bg-primary/5 p-5"><h4 className="mb-3 flex items-center gap-2 text-xs font-semibold"><Sparkles className="h-4 w-4 text-primary" />{isAr ? "توصيات التحسين" : "Improvement Recommendations"}</h4><ul className="space-y-2 text-xs leading-5 text-muted-foreground"><li>• {isAr ? "أضف ٢–٣ إنجازات قابلة للقياس من آخر دور." : "Add 2–3 more measurable achievements from your recent role."}</li><li>• {isAr ? "أدخل الكلمات المفقودة داخل سياق طبيعي." : "Add missing keywords inside natural context."}</li><li>• {isAr ? "قلل العبارات العامة وزد نتائج واضحة." : "Reduce generic phrases and add clear outcomes."}</li></ul></Card>
+
+      <Card className="p-6">
+        <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <h3 className="text-sm font-semibold">{pick(locale, copy.scoreBreakdown)}</h3>
+          <Badge tone={scoreBreakdown.score >= 80 ? "success" : "warning"}>{scoreBreakdown.score}/100</Badge>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <MetricBar label={pick(locale, copy.structure)} value={scoreBreakdown.structure} />
+          <MetricBar label={pick(locale, copy.keywordCoverage)} value={scoreBreakdown.keywordCoverage} />
+          <MetricBar label={pick(locale, copy.measurableImpact)} value={scoreBreakdown.measurableImpact} />
+          <MetricBar label={pick(locale, copy.contactQuality)} value={scoreBreakdown.contact} />
+        </div>
+      </Card>
+
+      <Card className="p-6">
+        <h3 className="mb-4 text-sm font-semibold">{pick(locale, copy.jobKeywordMap)}</h3>
+        <div className="flex flex-wrap gap-2">
+          {keywordInsights.map((item) => (
+            <Badge key={item.keyword} tone={item.present ? "success" : "warning"}>
+              {item.present ? "✓" : "!"} {item.keyword}
+            </Badge>
+          ))}
+        </div>
+        <p className="mt-3 text-xs leading-5 text-muted-foreground">{pick(locale, copy.keywordMapHint)}</p>
+      </Card>
+
+      <Card className="p-6">
+        <h3 className="mb-4 text-sm font-semibold">{pick(locale, copy.structureChecklist)}</h3>
+        <div className="space-y-2.5">
+          {checklist.map((item) => (
+            <div key={item.label} className="flex items-center gap-3">
+              <span className={cn("flex h-5 w-5 items-center justify-center rounded-full text-xs", item.ok ? "bg-success/10 text-success" : "bg-warning/10 text-warning")}>{item.ok ? "✓" : "!"}</span>
+              <span className="text-xs">{item.label}</span>
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      <Card className="p-6">
+        <h3 className="mb-4 text-sm font-semibold">{pick(locale, copy.missingKeywords)}</h3>
+        <div className="flex flex-wrap gap-2">
+          {missingKeywords.length ? missingKeywords.map((keyword) => <Badge key={keyword} tone="warning">{keyword}</Badge>) : <Badge tone="success">{pick(locale, copy.noCriticalGaps)}</Badge>}
+        </div>
+      </Card>
+
+      <Card className="p-6">
+        <h3 className="mb-4 text-sm font-semibold">{pick(locale, copy.writingSignals)}</h3>
+        <div className="space-y-2">
+          {issues.length ? issues.map((issue) => (
+            <div key={issue.label} className="rounded-lg border border-border bg-secondary/50 p-3">
+              <div className="flex items-center justify-between gap-3">
+                <Badge tone={issue.severity === "high" ? "warning" : "muted"}>{issue.label}</Badge>
+                <span className="text-[10px] uppercase text-muted-foreground">{issue.severity}</span>
+              </div>
+              <p className="mt-2 text-xs leading-5 text-muted-foreground">{issue.suggestion}</p>
+            </div>
+          )) : <Badge tone="success">{pick(locale, copy.noIssues)}</Badge>}
+        </div>
+      </Card>
+
+      <Card className="p-6">
+        <h3 className="mb-4 text-sm font-semibold">{pick(locale, copy.weakBullets)}</h3>
+        {weakBullets.length ? (
+          <div className="space-y-2">
+            {weakBullets.map((bullet) => <p key={bullet} className="rounded-lg bg-secondary p-3 text-xs leading-5 text-muted-foreground">{bullet}</p>)}
+          </div>
+        ) : (
+          <Badge tone="success">{pick(locale, copy.noWeakBullets)}</Badge>
+        )}
+        <div className="mt-4 rounded-lg border border-primary/20 bg-primary/5 p-3">
+          <h4 className="mb-2 flex items-center gap-2 text-xs font-semibold"><Sparkles className="h-4 w-4 text-primary" />{pick(locale, copy.rewriteExample)}</h4>
+          <p className="text-xs leading-5 text-muted-foreground">{rewriteExample}</p>
+        </div>
+      </Card>
+
+      <Card className="border-primary/20 bg-primary/5 p-5">
+        <h4 className="mb-3 flex items-center gap-2 text-xs font-semibold"><Sparkles className="h-4 w-4 text-primary" />{pick(locale, copy.recommendations)}</h4>
+        <ul className="space-y-2 text-xs leading-5 text-muted-foreground">{copy.recommendationsList.map((item) => <li key={pick(locale, item)}>• {pick(locale, item)}</li>)}</ul>
+      </Card>
     </div>
   );
 }
 
 function ScoreCard({ label, value, hint, tone = "success" }: { label: string; value: string; hint: string; tone?: "success" | "warning" }) {
   return <Card className="p-5 text-center"><div className={cn("mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full border-4", tone === "success" ? "border-success text-success" : "border-warning text-warning")}><span className="text-xl font-bold">{value}</span></div><h4 className="text-xs font-semibold">{label}</h4><p className="mt-1 text-[10px] text-muted-foreground">{hint}</p></Card>;
+}
+
+function MetricBar({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="rounded-lg border border-border bg-background p-3">
+      <div className="mb-2 flex items-center justify-between gap-3 text-xs">
+        <span className="font-medium">{label}</span>
+        <span className="text-muted-foreground">{value}%</span>
+      </div>
+      <Progress value={value} />
+    </div>
+  );
 }

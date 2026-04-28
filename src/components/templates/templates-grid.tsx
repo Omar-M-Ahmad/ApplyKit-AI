@@ -6,10 +6,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { Locale } from "@/i18n/routing";
-import { templates } from "@/lib/content";
+import { templateTips, templates } from "@/lib/content";
 import { cn } from "@/lib/utils";
 import type { TemplateCategory } from "@/lib/types";
-import { pick } from "@/lib/types";
+import { getTextDirection, pick } from "@/lib/types";
 
 const filters: { id: TemplateCategory; label: { en: string; ar: string } }[] = [
   { id: "all", label: { en: "All", ar: "الكل" } },
@@ -97,11 +97,9 @@ export function TemplatesGrid({ locale, useLabel, previewLabel, selectedLabel, a
       </div>
 
       <Card className="h-fit p-5 lg:sticky lg:top-24">
-        <h2 className="text-base font-semibold">{locale === "ar" ? "نصائح القوالب" : "Template tips"}</h2>
+        <h2 className="text-base font-semibold">{pick(locale, templateTips.title)}</h2>
         <div className="mt-4 space-y-4 text-sm leading-6 text-muted-foreground">
-          <p>{locale === "ar" ? "اختر قوالب ATS للأدوار المؤسسية لأنها تقلل العناصر البصرية غير الضرورية." : "Choose ATS templates for corporate roles because they reduce unnecessary visual noise."}</p>
-          <p>{locale === "ar" ? "اختر Modern Tech إذا كانت خبرتك التقنية ومشاريعك هي نقطة القوة الأساسية." : "Choose Modern Tech when your technical projects and stack are the strongest proof."}</p>
-          <p>{locale === "ar" ? "استخدم Arabic Professional للتقديمات العربية أو المحلية التي تحتاج ترتيب RTL مضبوط." : "Use Arabic Professional for Arabic or local applications that need clean RTL layout."}</p>
+          {templateTips.items.map((item) => <p key={pick(locale, item)}>{pick(locale, item)}</p>)}
         </div>
       </Card>
     </div>
@@ -111,7 +109,7 @@ export function TemplatesGrid({ locale, useLabel, previewLabel, selectedLabel, a
 function ResumeThumb({ variant, locale }: { variant: number; locale: Locale }) {
   const sidebarFirst = variant % 3 !== 1;
   return (
-    <div className="h-full rounded-lg bg-card p-3 shadow-sm" dir={locale === "ar" ? "rtl" : "ltr"}>
+    <div className="h-full rounded-lg bg-card p-3 shadow-sm" dir={getTextDirection(locale)}>
       <div className="mb-3 h-3 w-28 rounded bg-primary/30" />
       <div className={cn("grid h-[calc(100%-24px)] gap-3", sidebarFirst ? "grid-cols-[0.34fr_0.66fr]" : "grid-cols-1")}>
         {sidebarFirst && <div className="rounded bg-[#071A33] p-2"><div className="mb-3 h-8 w-8 rounded-full bg-white/20" /><div className="space-y-1.5"><div className="h-1.5 rounded bg-white/25" /><div className="h-1.5 rounded bg-white/20" /><div className="h-1.5 rounded bg-white/20" /></div></div>}

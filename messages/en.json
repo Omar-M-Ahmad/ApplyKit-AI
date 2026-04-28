@@ -14,9 +14,9 @@
     "theme": "Toggle theme"
   },
   "Common": {
-    "pageDocumentation": "Page documentation",
-    "goal": "Goal",
-    "features": "Features",
+    "pageDocumentation": "Quick guide",
+    "goal": "Why this page matters",
+    "features": "What you can do here",
     "startInterview": "Start AI Interview",
     "viewTemplates": "View Templates",
     "openStudio": "Open AI Studio",

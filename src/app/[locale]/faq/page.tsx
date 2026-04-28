@@ -1,7 +1,12 @@
-// Page documentation: FAQ page answers core product objections around bilingual support, ATS, export, privacy, and job tailoring.
+/**
+ * FAQ Page
+ *
+ * Purpose:
+ * - Answers core product objections around bilingual support, ATS, export, privacy, and job tailoring.
+ * - Keeps FAQ content centralized in src/lib/content.ts.
+ */
 import { HelpCircle } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { PageDoc } from "@/components/ui/page-doc";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import type { Locale } from "@/i18n/routing";
@@ -14,7 +19,6 @@ export default async function FAQPage({ params }: { params: Promise<{ locale: Lo
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-      <PageDoc goal={t("docGoal")} features={t("docFeatures")} />
       <section className="mb-8 text-center">
         <Badge tone="primary"><HelpCircle className="h-3.5 w-3.5" /> FAQ</Badge>
         <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">{t("title")}</h1>
