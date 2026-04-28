@@ -1,0 +1,104 @@
+{
+  "Meta": {
+    "title": "ApplyKit AI — AI Resume Builder",
+    "description": "A bilingual AI workspace for CVs, LinkedIn profiles, cover letters, and ATS review."
+  },
+  "Nav": {
+    "home": "Home",
+    "studio": "AI Studio",
+    "templates": "Templates",
+    "results": "Results",
+    "faq": "FAQ",
+    "start": "Start Building",
+    "language": "AR",
+    "theme": "Toggle theme"
+  },
+  "Common": {
+    "pageDocumentation": "Page documentation",
+    "goal": "Goal",
+    "features": "Features",
+    "startInterview": "Start AI Interview",
+    "viewTemplates": "View Templates",
+    "openStudio": "Open AI Studio",
+    "browseTemplates": "Browse Templates",
+    "useTemplate": "Use Template",
+    "preview": "Preview",
+    "selected": "Selected",
+    "saveDraft": "Save Draft",
+    "print": "Print",
+    "exportPdf": "Export PDF",
+    "atsReady": "ATS-ready",
+    "pdfReady": "PDF-ready",
+    "rtlReady": "RTL-ready"
+  },
+  "Landing": {
+    "docGoal": "Explain the product clearly and direct users to the AI workspace or templates.",
+    "docFeatures": "Bilingual routing, premium SaaS layout, product mockup, feature sections, social proof, FAQ, and final CTA.",
+    "headline": "Build a job-ready CV, LinkedIn profile, and cover letter in one guided AI workspace.",
+    "subheadline": "ApplyKit AI asks focused questions, improves wording, checks ATS alignment, and tailors your profile to the job you want.",
+    "problemTitle": "Most resumes fail before anyone reads them.",
+    "solutionTitle": "ApplyKit AI turns your experience into a complete application kit.",
+    "howTitle": "How it works",
+    "templatesTitle": "Professional templates, ready for real applications.",
+    "resultsTitle": "Results that build trust.",
+    "faqTitle": "Frequently asked questions",
+    "finalCta": "Ready to build a job-ready application?"
+  },
+  "Templates": {
+    "docGoal": "Help users choose a CV template before or during generation.",
+    "docFeatures": "Filters, selected template state, realistic thumbnails, ATS/RTL/PDF readiness, and practical template tips.",
+    "title": "Choose a resume template that fits your role.",
+    "subtitle": "Every template is editable, ATS-conscious, and prepared for PDF export.",
+    "tipsTitle": "Template tips",
+    "tipsBody": "Use ATS templates for corporate roles, Modern Tech for software roles, and Arabic Professional for local Arabic applications."
+  },
+  "Results": {
+    "docGoal": "Build trust by showing realistic customer outcomes without overpromising hiring guarantees.",
+    "docFeatures": "Metrics, before/after comparison, testimonial cards, disclaimer, and conversion CTA.",
+    "title": "Real improvements. Better applications. Stronger chances.",
+    "subtitle": "This page can later include verified customer results as the product grows.",
+    "before": "Before ApplyKit AI",
+    "after": "After ApplyKit AI",
+    "trustNote": "Results vary depending on experience, market, and job fit. ApplyKit AI improves presentation and alignment, not guaranteed hiring.",
+    "cta": "Start improving your application today"
+  },
+  "Studio": {
+    "docGoal": "Provide a focused workspace where the user answers smart questions and receives live CV, LinkedIn, cover letter, and ATS outputs.",
+    "docFeatures": "Guided interview, local draft saving, print/PDF export, AI chat route, spell/grammar signals, ATS score, job match, templates, and bilingual RTL/LTR behavior.",
+    "stepInterview": "Interview",
+    "stepOptimize": "Optimize",
+    "stepFinalize": "Finalize",
+    "interviewTitle": "AI Interview",
+    "interviewSubtitle": "Answer a few focused questions. ApplyKit AI turns them into a stronger application.",
+    "completed": "completed",
+    "continue": "Continue",
+    "improve": "Improve with AI",
+    "chatPlaceholder": "Ask AI to improve this section...",
+    "livePreview": "Live Preview",
+    "autoUpdated": "Auto-updated in real time",
+    "resume": "Resume",
+    "linkedin": "LinkedIn",
+    "cover": "Cover Letter",
+    "ats": "ATS Review",
+    "atsScore": "ATS Score",
+    "jobMatch": "Job Match",
+    "missingKeywords": "Missing Keywords",
+    "bottomStatus": "One smart interview. Your full job application kit.",
+    "emptyPreview": "Answer the interview questions to generate your first draft.",
+    "aiError": "AI could not generate this section. Try again.",
+    "sourceGemini": "Generated with Gemini API",
+    "sourceLocal": "Generated with local fallback"
+  },
+  "FAQ": {
+    "docGoal": "Answer the objections customers usually have before using an AI resume tool.",
+    "docFeatures": "Bilingual FAQ, privacy messaging, export explanation, ATS positioning, and job tailoring support.",
+    "title": "Questions customers ask before they start.",
+    "subtitle": "Clear answers, no exaggerated promises."
+  },
+  "Footer": {
+    "description": "One smart AI interview. A complete job application kit.",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "copyright": "© 2026 ApplyKit AI. All rights reserved."
+  }
+}

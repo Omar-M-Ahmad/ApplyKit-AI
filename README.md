@@ -1,0 +1,84 @@
+# ApplyKit AI — Next.js 16 Resume Builder
+
+ApplyKit AI is a bilingual AI-powered job application workspace built with **Next.js App Router**, **next-intl**, **Tailwind CSS 4**, and shadcn-compatible UI structure.
+
+The product helps users create a stronger:
+
+- CV / Resume
+- LinkedIn headline and about section
+- Cover Letter
+- ATS review and job-description match
+- Guided AI interview experience
+
+## Tech stack
+
+- Next.js `16.2.4`
+- React `19`
+- TypeScript
+- App Router
+- next-intl with `/en` and `/ar` routes
+- Tailwind CSS 4 design tokens
+- shadcn-compatible `components.json`
+- Gemini API route with local fallback
+
+## Main routes
+
+| Route | Purpose |
+| --- | --- |
+| `/en` / `/ar` | Landing page |
+| `/en/studio` / `/ar/studio` | AI CV workspace |
+| `/en/templates` / `/ar/templates` | Resume templates |
+| `/en/results` / `/ar/results` | Customer results and testimonials |
+| `/en/faq` / `/ar/faq` | FAQ |
+| `/en/privacy` / `/ar/privacy` | Privacy page |
+| `/en/terms` / `/ar/terms` | Terms page |
+
+## AI setup
+
+The app works without an API key through a local fallback assistant. To enable Gemini:
+
+```bash
+cp .env.example .env.local
+```
+
+Then add:
+
+```env
+GEMINI_API_KEY="your_google_ai_studio_key"
+GEMINI_MODEL="gemini-2.5-flash-lite"
+```
+
+The API route is located at:
+
+```txt
+src/app/api/ai/chat/route.ts
+```
+
+## Run locally
+
+```bash
+pnpm install
+pnpm dev
+```
+
+Open:
+
+```txt
+http://localhost:3000/en
+http://localhost:3000/ar
+```
+
+## Build
+
+```bash
+pnpm build
+```
+
+## Notes
+
+- Every page includes a visible documentation block at the top.
+- Code comments are written in English.
+- Arabic uses RTL layout and Tajawal font.
+- English uses LTR layout and Inter font.
+- Draft saving currently uses browser `localStorage`.
+- Export PDF uses the browser print flow for a clean first production-ready starter.
