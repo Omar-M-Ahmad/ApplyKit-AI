@@ -11,8 +11,8 @@ import type { Locale } from "@/i18n/routing";
 import { normalizePlanId } from "@/lib/plans";
 import { buildLocalJobMatchAnalysis, normalizeApplicationMetadata, normalizeResumeDraft } from "@/lib/resume";
 import { getCurrentUser } from "@/lib/server/auth";
-import { planLimitError, readJsonBody, serverError } from "@/lib/server/http";
-import { getClientIp, rateLimit, rateLimitError } from "@/lib/server/rate-limit";
+import { planLimitError, rateLimitError, readJsonBody, serverError } from "@/lib/server/http";
+import { getClientIp, rateLimit } from "@/lib/server/rate-limit";
 import { enforceMonthlyLimit, recordUsageEvent } from "@/lib/server/usage";
 import type { ApplicationMetadata, JobGap, JobMatchAnalysis, JobRequirement, ResumeDraft } from "@/lib/types";
 

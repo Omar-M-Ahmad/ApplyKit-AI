@@ -18,10 +18,15 @@ export function planLimitError(message = "Your current plan limit has been reach
   return validationError(message, 402, "plan_limit_reached");
 }
 
-export function rateLimitError(resetAt: number) {
-  const response = validationError("Too many requests. Try again shortly.", 429, "rate_limited");
-  response.headers.set("X-RateLimit-Reset", Math.ceil(resetAt / 1000).toString());
-  return response;
+export function rateLimitError(message = "Too many requests. Please try again later.") {
+  return Response.json(
+    {
+      ok: false,
+      error: message,
+      code: "RATE_LIMITED",
+    },
+    { status: 429 },
+  );
 }
 
 export async function readJsonBody<T>(request: Request): Promise<T> {
