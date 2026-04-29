@@ -6,6 +6,9 @@ import { ensureDatabaseSchema } from "./schema";
 
 export const SESSION_COOKIE_NAME = "applykit_session";
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
+const EXPIRED_SESSION_CLEANUP_CHANCE = 0.08;
+
+export type UserRole = "user" | "admin";
 
 export interface AuthUser {
   id: string;
@@ -13,6 +16,7 @@ export interface AuthUser {
   email: string;
   createdAt: string;
   plan: string;
+  role: UserRole;
 }
 
 interface UserSessionRow {
@@ -20,7 +24,8 @@ interface UserSessionRow {
   name: string;
   email: string;
   created_at: string;
-  plan: string;
+  plan: string | null;
+  role: string | null;
 }
 
 export function createId() {
@@ -31,13 +36,18 @@ export function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
 }
 
+export function normalizeUserRole(role?: string | null): UserRole {
+  return role === "admin" ? "admin" : "user";
+}
+
 export function serializeAuthUser(row: UserSessionRow): AuthUser {
   return {
     id: row.id,
     name: row.name,
     email: row.email,
     createdAt: new Date(row.created_at).toISOString(),
-    plan: row.plan || "free"
+    plan: row.plan || "free",
+    role: normalizeUserRole(row.role)
   };
 }
 
@@ -47,7 +57,8 @@ export function publicUser(user: AuthUser) {
     name: user.name,
     email: user.email,
     createdAt: user.createdAt,
-    plan: user.plan
+    plan: user.plan,
+    role: user.role
   };
 }
 
@@ -55,6 +66,7 @@ export async function getCurrentUser() {
   if (!isDatabaseConfigured()) return null;
 
   await ensureDatabaseSchema();
+  maybeCleanupExpiredSessions();
 
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
@@ -63,7 +75,7 @@ export async function getCurrentUser() {
   const sql = getSql();
   const tokenHash = hashToken(token);
   const rows = (await sql`
-    select u.id, u.name, u.email, u.plan, u.created_at
+    select u.id, u.name, u.email, u.plan, u.role, u.created_at
     from auth_sessions s
     inner join auth_users u on u.id = s.user_id
     where s.token_hash = ${tokenHash}
@@ -73,6 +85,12 @@ export async function getCurrentUser() {
 
   const user = rows[0];
   return user ? serializeAuthUser(user) : null;
+}
+
+export async function requireCurrentUser() {
+  const user = await getCurrentUser();
+  if (!user) throw new AuthenticationRequiredError();
+  return user;
 }
 
 export async function createSession(userId: string) {
@@ -129,7 +147,21 @@ export function clearSessionCookie(response: NextResponse) {
   });
 }
 
+export class AuthenticationRequiredError extends Error {
+  constructor() {
+    super("Authentication is required.");
+    this.name = "AuthenticationRequiredError";
+  }
+}
+
 function hashToken(token: string) {
   const secret = process.env.AUTH_SECRET || "applykit-dev-secret-change-me";
   return createHash("sha256").update(`${secret}:${token}`).digest("hex");
+}
+
+function maybeCleanupExpiredSessions() {
+  if (Math.random() > EXPIRED_SESSION_CLEANUP_CHANCE) return;
+
+  const sql = getSql();
+  void sql`delete from auth_sessions where expires_at <= now()`.catch(() => undefined);
 }

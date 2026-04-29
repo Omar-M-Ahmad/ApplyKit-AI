@@ -3,12 +3,17 @@
  *
  * Purpose:
  * - Performs a deeper AI-assisted comparison between the active resume draft and target job description.
+ * - Applies rate limiting and account plan limits before AI analysis.
  * - Falls back to deterministic local analysis when no Gemini API key is configured.
- * - Returns structured requirements, gaps, suggested bullets, and a tailored professional summary.
  */
 import { NextResponse } from "next/server";
 import type { Locale } from "@/i18n/routing";
+import { normalizePlanId } from "@/lib/plans";
 import { buildLocalJobMatchAnalysis, normalizeApplicationMetadata, normalizeResumeDraft } from "@/lib/resume";
+import { getCurrentUser } from "@/lib/server/auth";
+import { planLimitError, readJsonBody, serverError } from "@/lib/server/http";
+import { getClientIp, rateLimit, rateLimitError } from "@/lib/server/rate-limit";
+import { enforceMonthlyLimit, recordUsageEvent } from "@/lib/server/usage";
 import type { ApplicationMetadata, JobGap, JobMatchAnalysis, JobRequirement, ResumeDraft } from "@/lib/types";
 
 interface JobMatchRequestBody {
@@ -19,16 +24,48 @@ interface JobMatchRequestBody {
 }
 
 export async function POST(request: Request) {
-  const body = (await request.json()) as JobMatchRequestBody;
-  const locale = body.locale === "ar" ? "ar" : "en";
-  const draft = normalizeResumeDraft(body.draft);
-  const metadata = normalizeApplicationMetadata(body.metadata);
-  const versionName = body.versionName || "Main resume";
-  const fallback = buildLocalJobMatchAnalysis(draft, locale);
+  try {
+    const user = await getCurrentUser();
+    const limiter = rateLimit({
+      key: user ? `job-match:${user.id}` : `job-match:${getClientIp(request)}`,
+      limit: user ? 30 : 5,
+      windowMs: 60 * 60 * 1000
+    });
+
+    if (!limiter.allowed) return rateLimitError(limiter.resetAt);
+
+    if (user) {
+      const limit = await enforceMonthlyLimit({ userId: user.id, planId: normalizePlanId(user.plan), eventType: "ai_job_analysis" });
+      if (!limit.allowed) return planLimitError("AI job analysis limit reached for your current plan.");
+    }
+
+    const body = await readJsonBody<JobMatchRequestBody>(request);
+    const locale = body.locale === "ar" ? "ar" : "en";
+    const draft = normalizeResumeDraft(body.draft);
+    const metadata = normalizeApplicationMetadata(body.metadata);
+    const versionName = body.versionName || "Main resume";
+    const fallback = buildLocalJobMatchAnalysis(draft, locale);
+    const analysis = await generateJobMatchAnalysis({ locale, draft, metadata, versionName, fallback });
+
+    if (user) await recordUsageEvent(user.id, "ai_job_analysis");
+
+    return NextResponse.json(analysis);
+  } catch (error) {
+    return serverError(error);
+  }
+}
+
+async function generateJobMatchAnalysis({ locale, draft, metadata, versionName, fallback }: {
+  locale: Locale;
+  draft: ResumeDraft;
+  metadata: ApplicationMetadata;
+  versionName: string;
+  fallback: JobMatchAnalysis;
+}) {
   const apiKey = process.env.GEMINI_API_KEY;
 
   if (!apiKey || draft.jobDescription.trim().length < 40) {
-    return NextResponse.json(fallback);
+    return fallback;
   }
 
   try {
@@ -51,7 +88,7 @@ export async function POST(request: Request) {
       })
     });
 
-    if (!response.ok) return NextResponse.json(fallback);
+    if (!response.ok) return fallback;
 
     const data = await response.json() as {
       candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
@@ -60,9 +97,9 @@ export async function POST(request: Request) {
     const parsed = parseAiJson(rawText);
     const normalized = normalizeAnalysis(parsed, fallback);
 
-    return NextResponse.json({ ...normalized, source: "gemini" } satisfies JobMatchAnalysis);
+    return { ...normalized, source: "gemini" } satisfies JobMatchAnalysis;
   } catch {
-    return NextResponse.json(fallback);
+    return fallback;
   }
 }
 

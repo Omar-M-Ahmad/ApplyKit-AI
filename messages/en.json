@@ -17,7 +17,8 @@
     "account": "Account",
     "signIn": "Sign in",
     "openMenu": "Open menu",
-    "closeMenu": "Close menu"
+    "closeMenu": "Close menu",
+    "billing": "Billing"
   },
   "Common": {
     "pageDocumentation": "Quick guide",

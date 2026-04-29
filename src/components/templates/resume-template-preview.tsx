@@ -38,7 +38,7 @@ export function ResumeTemplatePreview({ locale, templateId, draft = defaultDraft
 
 function ModernTechTemplate({ locale, draft, compact, printArea }: TemplateProps) {
   const copy = studioCopy.resume;
-  const skills = splitItems(draft.skills).slice(0, compact ? 5 : 9);
+  const skills = uniqueItems(draft.skills).slice(0, compact ? 5 : 9);
 
   return (
     <Shell locale={locale} compact={compact} printArea={printArea}>
@@ -94,7 +94,7 @@ function ArabicProfessionalTemplate({ locale, draft, compact, printArea }: Templ
           <ContactList draft={draft} light compact={compact} />
           <SmallTitle light compact={compact}>{studioCopy.resume.skills.ar}</SmallTitle>
           <div className="space-y-1 text-[10px] text-white/80">
-            {splitItems(draft.skills).slice(0, compact ? 4 : 8).map((skill) => <p key={skill}>• {skill}</p>)}
+            {uniqueItems(draft.skills).slice(0, compact ? 4 : 8).map((skill, index) => <p key={`${skill}-${index}`}>• {skill}</p>)}
           </div>
         </aside>
       </div>
@@ -122,7 +122,7 @@ function CreativeTemplate({ locale, draft, compact, printArea }: TemplateProps) 
             <SmallTitle compact={compact}>{pick(locale, copy.contact)}</SmallTitle>
             <ContactList draft={draft} compact={compact} />
             <SmallTitle compact={compact}>{pick(locale, copy.skills)}</SmallTitle>
-            <ChipList items={splitItems(draft.skills).slice(0, compact ? 4 : 8)} />
+            <ChipList items={uniqueItems(draft.skills).slice(0, compact ? 4 : 8)} />
           </aside>
           <main>
             <ResumeSections locale={locale} draft={draft} compact={compact} hideSummary={!compact} />
@@ -146,7 +146,7 @@ function CompactAtsTemplate({ locale, draft, compact, printArea }: TemplateProps
         <SmallTitle compact={compact}>{pick(locale, copy.summary)}</SmallTitle>
         <p className={cn("text-muted-foreground", compact ? "line-clamp-3 text-[10px] leading-4" : "text-xs leading-6")}>{buildSummary(draft, locale)}</p>
         <SmallTitle compact={compact}>{pick(locale, copy.skills)}</SmallTitle>
-        <p className="text-xs leading-6 text-muted-foreground">{splitItems(draft.skills).join(" • ")}</p>
+        <p className="text-xs leading-6 text-muted-foreground">{uniqueItems(draft.skills).join(" • ")}</p>
         <ResumeSections locale={locale} draft={draft} compact={compact} hideSummary />
       </div>
     </Shell>
@@ -217,17 +217,21 @@ function ContactList({ draft, light = false, compact = false }: { draft: ResumeD
 
   return (
     <div className={cn("space-y-2", compact ? "text-[9px]" : "text-xs", light ? "text-white/80" : "text-muted-foreground")}>
-      {items.map((item) => <p key={item.value} className="flex items-center gap-2"><item.icon className="h-3 w-3 shrink-0" /> <span className="truncate">{item.value}</span></p>)}
+      {items.map((item, index) => <p key={`${item.value}-${index}`} className="flex items-center gap-2"><item.icon className="h-3 w-3 shrink-0" /> <span className="truncate">{item.value}</span></p>)}
     </div>
   );
 }
 
 function ChipList({ items }: { items: string[] }) {
-  return <div className="flex flex-wrap gap-1.5">{items.map((item) => <span key={item} className="rounded bg-secondary px-2 py-1 text-[10px] text-muted-foreground">{item}</span>)}</div>;
+  return <div className="flex flex-wrap gap-1.5">{items.map((item, index) => <span key={`${item}-${index}`} className="rounded bg-secondary px-2 py-1 text-[10px] text-muted-foreground">{item}</span>)}</div>;
 }
 
 function splitItems(value: string) {
   return value.split(/[,\n]+/).map((item) => item.trim()).filter(Boolean);
+}
+
+function uniqueItems(value: string) {
+  return Array.from(new Set(splitItems(value)));
 }
 
 interface TemplateProps {

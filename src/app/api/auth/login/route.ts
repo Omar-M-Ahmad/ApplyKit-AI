@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { attachSessionCookie, createSession, normalizeEmail, publicUser, serializeAuthUser } from "@/lib/server/auth";
 import { getSql } from "@/lib/server/db";
-import { validationError, serverError } from "@/lib/server/http";
+import { readJsonBody, serverError, validationError } from "@/lib/server/http";
 import { verifyPassword } from "@/lib/server/password";
+import { getClientIp, rateLimit } from "@/lib/server/rate-limit";
 import { ensureDatabaseSchema } from "@/lib/server/schema";
 
 interface LoginBody {
@@ -16,12 +17,16 @@ interface UserRow {
   email: string;
   password_hash: string;
   plan: string;
+  role: string;
   created_at: string;
 }
 
 export async function POST(request: Request) {
   try {
-    const body = (await request.json()) as LoginBody;
+    const limiter = rateLimit({ key: `auth:login:${getClientIp(request)}`, limit: 20, windowMs: 15 * 60 * 1000 });
+    if (!limiter.allowed) return validationError("Too many login attempts. Try again shortly.", 429, "rate_limited");
+
+    const body = await readJsonBody<LoginBody>(request);
     const email = normalizeEmail(body.email || "");
     const password = body.password || "";
 
@@ -31,7 +36,7 @@ export async function POST(request: Request) {
 
     const sql = getSql();
     const rows = (await sql`
-      select id, name, email, password_hash, plan, created_at
+      select id, name, email, password_hash, plan, role, created_at
       from auth_users
       where email = ${email}
       limit 1

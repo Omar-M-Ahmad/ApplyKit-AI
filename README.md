@@ -230,7 +230,7 @@ Added:
 - PostgreSQL persistence using `@neondatabase/serverless`.
 - Database tables for users, sessions, resume versions, and exported application kits.
 - Studio save now syncs all resume versions to the database when signed in.
-- Dashboard loads database-backed versions for signed-in users and falls back to localStorage otherwise.
+- Dashboard loads database-backed versions for signed-in users. Local-only users continue editing from Studio until they sign in.
 - Exported application kits are saved to the database when the user is signed in.
 - Manual schema file at `db/schema.sql`.
 
@@ -295,6 +295,58 @@ Added/fixed:
 Recommended checks:
 
 ```bash
+pnpm typecheck
+pnpm build
+```
+
+## Phase 7B — Billing Foundation & Server-side Limits
+
+This phase moves the Free/Pro boundaries from UI-only hints into server-enforced behavior.
+
+Added/fixed:
+
+- Added protected `/en/billing` and `/ar/billing` pages.
+- Added optional Stripe Checkout, Billing Portal, and webhook routes:
+  - `/api/billing/checkout`
+  - `/api/billing/portal`
+  - `/api/billing/webhook`
+- Added server-side plan checks for:
+  - Resume version creation/sync
+  - AI job-match analysis
+  - PDF exports
+- Added monthly usage events in `plan_usage_events`.
+- Added `/api/usage` and `/api/usage/pdf-export` endpoints.
+- Added account-aware navigation so Dashboard/Billing links appear only for signed-in users.
+- Added role support through the `role` column on `auth_users`.
+
+Optional billing environment variables:
+
+```env
+STRIPE_SECRET_KEY=""
+STRIPE_PRICE_PRO_ID=""
+STRIPE_PRICE_TEAM_ID=""
+STRIPE_WEBHOOK_SECRET=""
+```
+
+## Phase 8 — Production DB, API Protection & Maintenance Pass
+
+This phase improves maintainability and production safety without changing the core UI direction.
+
+Added/fixed:
+
+- Replaced ad-hoc schema setup with versioned runtime migrations using `schema_migrations`.
+- Updated `db/schema.sql` to mirror the runtime migration structure.
+- Added expired-session cleanup during authenticated requests.
+- Added lightweight rate limiting for auth, AI chat, job-match analysis, and PDF export usage.
+- Centralized JSON body parsing and API error shapes in `src/lib/server/http.ts`.
+- Fixed duplicate React keys in resume template previews by de-duplicating skill chips and using stable indexed keys.
+- Improved Studio save reliability by keeping refs for the latest resume versions and active version before manual/cloud sync.
+- Dashboard is now account-scoped and redirects guests to the account page.
+
+Recommended checks:
+
+```bash
+pnpm install
 pnpm typecheck
 pnpm build
 ```

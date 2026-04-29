@@ -4,11 +4,14 @@
  * Purpose:
  * - Receives the active resume section, user request, and full resume draft.
  * - Keeps the assistant strictly focused on CV, LinkedIn, cover letter, and ATS work.
- * - Returns both a chat reply and an optional suggested value that can update the active CV field.
+ * - Applies lightweight abuse protection before calling an external AI provider.
  */
 import { NextResponse } from "next/server";
 import { buildLocalAssistantReply } from "@/lib/ai-local";
 import type { Locale } from "@/i18n/routing";
+import { getCurrentUser } from "@/lib/server/auth";
+import { readJsonBody, serverError } from "@/lib/server/http";
+import { getClientIp, rateLimit, rateLimitError } from "@/lib/server/rate-limit";
 import type { AiChatResponse, ApplicationMetadata, ResumeDraft } from "@/lib/types";
 
 interface ChatRequestBody {
@@ -23,30 +26,39 @@ interface ChatRequestBody {
 }
 
 export async function POST(request: Request) {
-  const body = (await request.json()) as ChatRequestBody;
-  const locale = normalizeLocale(body.locale);
-  const section = body.section || "resume section";
-  const sectionId = body.sectionId;
-  const prompt = body.prompt || "Improve this resume section";
-  const currentValue = body.currentValue || "";
-  const draft = body.draft || {};
-  const metadata = body.metadata || {};
-  const versionName = body.versionName || "Main resume";
-
-  const fallback = buildLocalAssistantReply({ locale, sectionId, section, prompt, currentValue, draft });
-  const fallbackResponse: AiChatResponse = {
-    reply: fallback.reply,
-    suggestedValue: fallback.suggestedValue,
-    nextSectionId: getNextSectionId(sectionId),
-    source: "local"
-  };
-  const apiKey = process.env.GEMINI_API_KEY;
-
-  if (!apiKey) {
-    return NextResponse.json(fallbackResponse);
-  }
-
   try {
+    const user = await getCurrentUser();
+    const limiter = rateLimit({
+      key: user ? `ai-chat:${user.id}` : `ai-chat:${getClientIp(request)}`,
+      limit: user ? 80 : 20,
+      windowMs: 60 * 60 * 1000
+    });
+
+    if (!limiter.allowed) return rateLimitError(limiter.resetAt);
+
+    const body = await readJsonBody<ChatRequestBody>(request);
+    const locale = normalizeLocale(body.locale);
+    const section = body.section || "resume section";
+    const sectionId = body.sectionId;
+    const prompt = body.prompt || "Improve this resume section";
+    const currentValue = body.currentValue || "";
+    const draft = body.draft || {};
+    const metadata = body.metadata || {};
+    const versionName = body.versionName || "Main resume";
+
+    const fallback = buildLocalAssistantReply({ locale, sectionId, section, prompt, currentValue, draft });
+    const fallbackResponse: AiChatResponse = {
+      reply: fallback.reply,
+      suggestedValue: fallback.suggestedValue,
+      nextSectionId: getNextSectionId(sectionId),
+      source: "local"
+    };
+    const apiKey = process.env.GEMINI_API_KEY;
+
+    if (!apiKey) {
+      return NextResponse.json(fallbackResponse);
+    }
+
     const model = process.env.GEMINI_MODEL || "gemini-2.5-flash-lite";
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
       method: "POST",
@@ -91,8 +103,8 @@ export async function POST(request: Request) {
       nextSectionId: getNextSectionId(sectionId),
       source: "gemini"
     } satisfies AiChatResponse);
-  } catch {
-    return NextResponse.json(fallbackResponse);
+  } catch (error) {
+    return serverError(error);
   }
 }
 

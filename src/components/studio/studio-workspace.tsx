@@ -81,6 +81,7 @@ interface AuthUser {
   name: string;
   email: string;
   plan?: string;
+  role?: string;
 }
 
 const iconMap = {
@@ -118,13 +119,16 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
   const [cloudStatus, setCloudStatus] = useState<"local" | "account">("local");
   const [isCloudSaving, setIsCloudSaving] = useState(false);
   const [hasLoadedVersions, setHasLoadedVersions] = useState(false);
+  const [serverUsage, setServerUsage] = useState({ aiJobAnalysesThisMonth: 0, pdfExportsThisMonth: 0 });
+  const versionsRef = useRef(versions);
+  const activeVersionIdRef = useRef(activeVersionId);
   const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastSyncedPayloadRef = useRef("");
   const [isPending, startTransition] = useTransition();
 
   const activePlanId = normalizePlanId(authUser?.plan);
   const activePlan = getPlanDefinition(activePlanId);
-  const activePlanUsage = getPlanUsage(versions);
+  const activePlanUsage = getPlanUsage(versions, serverUsage);
   const canCreateMoreVersions = canCreateResumeVersion(activePlanId, versions);
 
   const activeVersion = useMemo(() => versions.find((version) => version.id === activeVersionId) || versions[0], [activeVersionId, versions]);
@@ -139,6 +143,14 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
   const scoreBreakdown = getResumeScoreBreakdown(draft);
   const currentQuestion = interviewQuestions.find((question) => question.id === expandedId) || interviewQuestions[0];
   const suggestions = studioCopy.suggestions.map((suggestion) => pick(locale, suggestion));
+
+  useEffect(() => {
+    versionsRef.current = versions;
+  }, [versions]);
+
+  useEffect(() => {
+    activeVersionIdRef.current = activeVersionId;
+  }, [activeVersionId]);
 
   useEffect(() => {
     const storedVersions = window.localStorage.getItem(RESUME_VERSIONS_STORAGE_KEY);
@@ -203,9 +215,17 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
         if (accountVersions.length) {
           const storedActiveVersionId = window.localStorage.getItem(ACTIVE_RESUME_VERSION_STORAGE_KEY);
           const activeFromAccount = accountVersions.find((version) => version.id === storedActiveVersionId);
+          versionsRef.current = accountVersions;
           setVersions(accountVersions);
           setActiveVersionId(activeFromAccount?.id || accountVersions[0].id);
         }
+
+        const usageResponse = await fetch("/api/usage");
+        const usageData = usageResponse.ok ? await usageResponse.json().catch(() => ({})) : {};
+        setServerUsage({
+          aiJobAnalysesThisMonth: Number(usageData.usage?.aiJobAnalysesThisMonth) || 0,
+          pdfExportsThisMonth: Number(usageData.usage?.pdfExportsThisMonth) || 0
+        });
 
         setAuthUser({ ...user, plan: normalizePlanId(user.plan) });
         setCloudStatus("account");
@@ -247,6 +267,11 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
     };
   }, [versions, activeVersionId, authUser, hasLoadedVersions]);
 
+  function selectActiveVersion(id: string) {
+    activeVersionIdRef.current = id;
+    setActiveVersionId(id);
+  }
+
   function updateField(id: keyof ResumeDraft, value: string) {
     updateActiveVersion((version) => ({
       ...version,
@@ -267,10 +292,14 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
 
   function updateActiveVersion(updater: (version: ResumeVersion) => ResumeVersion) {
     setSaveStatus("");
-    setVersions((current) => current.map((version) => {
-      if (version.id !== activeVersionId) return version;
-      return { ...updater(version), updatedAt: new Date().toISOString() };
-    }));
+    setVersions((current) => {
+      const next = current.map((version) => {
+        if (version.id !== activeVersionIdRef.current) return version;
+        return { ...updater(version), updatedAt: new Date().toISOString() };
+      });
+      versionsRef.current = next;
+      return next;
+    });
   }
 
   function createNewVersion() {
@@ -283,7 +312,12 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
       name: `${pick(locale, studioCopy.versions.defaultName)} ${versions.length + 1}`,
       metadata: { selectedTemplateId: metadata.selectedTemplateId }
     });
-    setVersions((current) => [...current, version]);
+    setVersions((current) => {
+      const next = [...current, version];
+      versionsRef.current = next;
+      return next;
+    });
+    activeVersionIdRef.current = version.id;
     setActiveVersionId(version.id);
     setMessages([]);
     setSaveStatus("");
@@ -296,7 +330,12 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
       return;
     }
     const duplicated = duplicateResumeVersion(activeVersion, pick(locale, studioCopy.versions.duplicateSuffix));
-    setVersions((current) => [...current, duplicated]);
+    setVersions((current) => {
+      const next = [...current, duplicated];
+      versionsRef.current = next;
+      return next;
+    });
+    activeVersionIdRef.current = duplicated.id;
     setActiveVersionId(duplicated.id);
     setMessages([]);
     setSaveStatus("");
@@ -308,11 +347,15 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
       return;
     }
 
-    const nextVersions = versions.filter((version) => version.id !== activeVersionId);
+    const nextVersions = versionsRef.current.filter((version) => version.id !== activeVersionIdRef.current);
+    const nextActiveId = nextVersions[0].id;
+    versionsRef.current = nextVersions;
+    activeVersionIdRef.current = nextActiveId;
     setVersions(nextVersions);
-    setActiveVersionId(nextVersions[0].id);
+    setActiveVersionId(nextActiveId);
     setMessages([]);
     setSaveStatus("");
+    void persistVersions(nextVersions, { manual: true, updateStateFromServer: false });
   }
 
   function normalizeVersionsForSave(input: ResumeVersion[]) {
@@ -326,12 +369,13 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
 
   function writeVersionsToLocalStorage(input: ResumeVersion[]) {
     const normalizedVersions = normalizeVersionsForSave(input);
-    const active = normalizedVersions.find((version) => version.id === activeVersionId) || normalizedVersions[0];
+    const activeId = activeVersionIdRef.current;
+    const active = normalizedVersions.find((version) => version.id === activeId) || normalizedVersions[0];
 
     window.localStorage.setItem(RESUME_VERSIONS_STORAGE_KEY, JSON.stringify(normalizedVersions));
     window.localStorage.setItem(LEGACY_DRAFT_STORAGE_KEY, JSON.stringify(active?.draft || defaultDraft));
     window.localStorage.setItem(SELECTED_TEMPLATE_STORAGE_KEY, active?.metadata.selectedTemplateId || "modern-tech");
-    if (activeVersionId) window.localStorage.setItem(ACTIVE_RESUME_VERSION_STORAGE_KEY, activeVersionId);
+    if (active?.id) window.localStorage.setItem(ACTIVE_RESUME_VERSION_STORAGE_KEY, active.id);
 
     return normalizedVersions;
   }
@@ -365,6 +409,7 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
 
       if (options.updateStateFromServer) {
         const syncedVersions = normalizeResumeVersions(data.versions || normalizedVersions, pick(locale, studioCopy.versions.defaultName));
+        versionsRef.current = syncedVersions;
         setVersions(syncedVersions);
       }
 
@@ -379,14 +424,14 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
   }
 
   async function saveDraft() {
-    await persistVersions(versions, { manual: true, updateStateFromServer: true });
+    await persistVersions(versionsRef.current, { manual: true, updateStateFromServer: true });
   }
 
   function printPage() {
     window.print();
   }
 
-  function exportPdf(kind: "resume" | "cover" | "kit") {
+  async function exportPdf(kind: "resume" | "cover" | "kit") {
     const fileName = sanitizeFileName(activeVersion?.name || draft.targetRole || draft.fullName);
     const input = {
       draft,
@@ -399,9 +444,26 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
       fileName
     };
 
+    const canExport = await recordPdfExport();
+    if (!canExport) return;
+
     if (kind === "resume") exportResumePdf(input);
     if (kind === "cover") exportCoverLetterPdf(input);
     if (kind === "kit") exportApplicationKitPdf(input);
+
+    setServerUsage((current) => ({ ...current, pdfExportsThisMonth: current.pdfExportsThisMonth + 1 }));
+  }
+
+  async function recordPdfExport() {
+    try {
+      const response = await fetch("/api/usage/pdf-export", { method: "POST" });
+      if (response.ok) return true;
+      const data = await response.json().catch(() => ({}));
+      setSaveStatus(data.error || pick(locale, planCopy.limitReached));
+      return false;
+    } catch {
+      return true;
+    }
   }
 
   async function exportApplicationKit() {
@@ -452,11 +514,15 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
         })
       });
 
-      if (!response.ok) throw new Error("Job match analysis failed");
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || "Job match analysis failed");
+      }
       const data = (await response.json()) as JobMatchAnalysis;
       setJobAnalyses((current) => ({ ...current, [activeVersion.id]: data }));
-    } catch {
-      setJobAnalysisError(t("aiError"));
+      setServerUsage((current) => ({ ...current, aiJobAnalysesThisMonth: current.aiJobAnalysesThisMonth + 1 }));
+    } catch (error) {
+      setJobAnalysisError(error instanceof Error ? error.message : t("aiError"));
     } finally {
       setIsAnalyzingJob(false);
     }
@@ -541,11 +607,11 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
         missingCount={missingKeywords.length}
         onSave={saveDraft}
         onPrint={printPage}
-        onExportResumePdf={() => exportPdf("resume")}
-        onExportCoverPdf={() => exportPdf("cover")}
-        onExportKitPdf={() => exportPdf("kit")}
+        onExportResumePdf={() => void exportPdf("resume")}
+        onExportCoverPdf={() => void exportPdf("cover")}
+        onExportKitPdf={() => void exportPdf("kit")}
         onExportKit={exportApplicationKit}
-        saveLabel={common("saveDraft")}
+        saveLabel={authUser ? pick(locale, studioCopy.versions.saveToAccount) : common("saveDraft")}
         printLabel={common("print")}
         exportResumeLabel={pick(locale, studioCopy.pdf.resume)}
         exportCoverLabel={pick(locale, studioCopy.pdf.cover)}
@@ -561,7 +627,7 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
         versions={versions}
         activeVersion={activeVersion}
         activeVersionId={activeVersionId}
-        setActiveVersionId={setActiveVersionId}
+        setActiveVersionId={selectActiveVersion}
         updateVersionName={updateVersionName}
         updateMetadata={updateMetadata}
         createNewVersion={createNewVersion}

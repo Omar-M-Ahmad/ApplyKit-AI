@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/server/auth";
 import { getSql } from "@/lib/server/db";
-import { serverError, validationError } from "@/lib/server/http";
+import { planLimitError, readJsonBody, serverError, validationError } from "@/lib/server/http";
+import { getPlanDefinition, normalizePlanId } from "@/lib/plans";
 import { ensureDatabaseSchema } from "@/lib/server/schema";
 import { emptyApplicationMetadata, normalizeResumeDraft, normalizeResumeVersions } from "@/lib/resume";
 import type { ApplicationMetadata, ResumeDraft, ResumeVersion } from "@/lib/types";
@@ -45,7 +46,7 @@ export async function POST(request: Request) {
     const user = await getCurrentUser();
     if (!user) return validationError("Authentication is required.", 401);
 
-    const body = (await request.json()) as SaveVersionsBody;
+    const body = await readJsonBody<SaveVersionsBody>(request);
     const versions = normalizeResumeVersions(body.versions || []).map((version) => ({
       ...version,
       draft: normalizeResumeDraft(version.draft),
@@ -57,8 +58,14 @@ export async function POST(request: Request) {
     await ensureDatabaseSchema();
 
     const sql = getSql();
-    const incomingIds = new Set(versions.map((version) => version.id));
+    const plan = getPlanDefinition(normalizePlanId(user.plan));
     const existing = (await sql`select id from resume_versions where user_id = ${user.id}`) as { id: string }[];
+
+    if (plan.maxResumeVersions !== null && versions.length > plan.maxResumeVersions && versions.length > existing.length) {
+      return planLimitError("Resume version limit reached for your current plan.");
+    }
+
+    const incomingIds = new Set(versions.map((version) => version.id));
 
     for (const row of existing) {
       if (!incomingIds.has(row.id)) {

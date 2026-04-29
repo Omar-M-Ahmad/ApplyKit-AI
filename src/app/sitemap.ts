@@ -2,10 +2,12 @@ import type { MetadataRoute } from "next";
 import { routing } from "@/i18n/routing";
 import { getSiteUrl, pageSeo } from "@/lib/seo";
 
+const sitemapExcludedPaths = new Set(["/auth", "/dashboard", "/billing"]);
+
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = getSiteUrl();
   const now = new Date();
-  const pages = Object.values(pageSeo);
+  const pages = Object.values(pageSeo).filter((page) => !sitemapExcludedPaths.has(page.path));
 
   return routing.locales.flatMap((locale) =>
     pages.map((page) => ({

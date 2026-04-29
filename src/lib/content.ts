@@ -295,6 +295,7 @@ export const studioCopy = {
     duplicateVersion: { en: "Duplicate", ar: "تكرار" },
     deleteVersion: { en: "Delete", ar: "حذف" },
     saved: { en: "All versions saved locally.", ar: "تم حفظ كل النسخ محليًا." },
+    saveToAccount: { en: "Save to account", ar: "حفظ في الحساب" },
     savedToAccount: { en: "Synced to your account.", ar: "تمت المزامنة مع حسابك." },
     savedLocallySyncFailed: { en: "Saved locally. Account sync failed.", ar: "تم الحفظ محليًا. فشلت مزامنة الحساب." },
     localOnly: { en: "Local only", ar: "حفظ محلي فقط" },

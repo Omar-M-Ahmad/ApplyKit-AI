@@ -61,16 +61,28 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
                   </li>
                 ))}
               </ul>
-              <Link
-                href="/studio"
-                locale={locale}
-                className={cn(
-                  "focus-ring mt-6 inline-flex h-10 w-full items-center justify-center rounded-lg text-sm font-medium transition",
-                  plan.highlighted ? "bg-primary text-primary-foreground hover:bg-primary/90" : "bg-secondary text-secondary-foreground hover:bg-accent"
-                )}
-              >
-                {cta}
-              </Link>
+              {plan.id === "free" ? (
+                <Link
+                  href="/studio"
+                  locale={locale}
+                  className={cn(
+                    "focus-ring mt-6 inline-flex h-10 w-full items-center justify-center rounded-lg text-sm font-medium transition",
+                    plan.highlighted ? "bg-primary text-primary-foreground hover:bg-primary/90" : "bg-secondary text-secondary-foreground hover:bg-accent"
+                  )}
+                >
+                  {cta}
+                </Link>
+              ) : (
+                <a
+                  href={`/api/billing/checkout?plan=${plan.id}&locale=${locale}`}
+                  className={cn(
+                    "focus-ring mt-6 inline-flex h-10 w-full items-center justify-center rounded-lg text-sm font-medium transition",
+                    plan.highlighted ? "bg-primary text-primary-foreground hover:bg-primary/90" : "bg-secondary text-secondary-foreground hover:bg-accent"
+                  )}
+                >
+                  {cta}
+                </a>
+              )}
             </Card>
           );
         })}

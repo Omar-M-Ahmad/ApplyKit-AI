@@ -35,6 +35,7 @@ export function ApplicationsDashboard({ locale }: { locale: Locale }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [source, setSource] = useState<"local" | "account">("local");
   const [isLoading, setIsLoading] = useState(true);
+  const [serverUsage, setServerUsage] = useState({ aiJobAnalysesThisMonth: 0, pdfExportsThisMonth: 0 });
 
   useEffect(() => {
     let mounted = true;
@@ -54,6 +55,12 @@ export function ApplicationsDashboard({ locale }: { locale: Locale }) {
           const versionsResponse = await fetch("/api/resume-versions");
           const versionsData = await versionsResponse.json().catch(() => ({}));
           const accountVersions = normalizeResumeVersions(versionsData.versions || []);
+          const usageResponse = await fetch("/api/usage");
+          const usageData = usageResponse.ok ? await usageResponse.json().catch(() => ({})) : {};
+          setServerUsage({
+            aiJobAnalysesThisMonth: Number(usageData.usage?.aiJobAnalysesThisMonth) || 0,
+            pdfExportsThisMonth: Number(usageData.usage?.pdfExportsThisMonth) || 0
+          });
           setVersions(accountVersions.length ? accountVersions : localVersions);
           setSource("account");
           return;
@@ -79,7 +86,7 @@ export function ApplicationsDashboard({ locale }: { locale: Locale }) {
   }, []);
 
   const plan = getPlanDefinition(user?.plan);
-  const usage = getPlanUsage(versions);
+  const usage = getPlanUsage(versions, serverUsage);
   const stats = useMemo(() => {
     const atsScores = versions.map((version) => getAtsScore(version.draft));
     const matchScores = versions.map((version) => getJobMatch(version.draft));

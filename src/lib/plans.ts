@@ -52,17 +52,21 @@ export function getPlanDefinition(planId?: string | null) {
   return planDefinitions[normalizePlanId(planId)];
 }
 
-export function getPlanUsage(versions: ResumeVersion[]): PlanUsageSnapshot {
+export function getPlanUsage(versions: ResumeVersion[], serverUsage?: Partial<Omit<PlanUsageSnapshot, "resumeVersions">>): PlanUsageSnapshot {
   return {
     resumeVersions: versions.length,
-    aiJobAnalysesThisMonth: 0,
-    pdfExportsThisMonth: 0
+    aiJobAnalysesThisMonth: serverUsage?.aiJobAnalysesThisMonth ?? 0,
+    pdfExportsThisMonth: serverUsage?.pdfExportsThisMonth ?? 0
   };
 }
 
 export function canCreateResumeVersion(planId: PlanId, versions: ResumeVersion[]) {
   const plan = getPlanDefinition(planId);
   return plan.maxResumeVersions === null || versions.length < plan.maxResumeVersions;
+}
+
+export function isLimitReached(used: number, limit: number | null) {
+  return limit !== null && used >= limit;
 }
 
 export function formatPlanLimit(value: number | null) {

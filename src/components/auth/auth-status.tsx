@@ -7,16 +7,25 @@ import { Link } from "@/i18n/routing";
 import { authStatusCopy } from "@/lib/copy";
 import { pick } from "@/lib/types";
 
-interface AuthUser {
+interface AuthUserSummary {
   name: string;
   email: string;
+  role?: string;
+  plan?: string;
 }
 
-export function AuthStatus({ locale }: { locale: Locale }) {
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+interface AuthStatusProps {
+  locale: Locale;
+  initialUser?: AuthUserSummary | null;
+}
+
+export function AuthStatus({ locale, initialUser = null }: AuthStatusProps) {
+  const [user, setUser] = useState<AuthUserSummary | null>(initialUser);
+  const [isLoading, setIsLoading] = useState(!initialUser);
 
   useEffect(() => {
+    if (initialUser) return;
+
     let mounted = true;
 
     fetch("/api/auth/me")
@@ -34,7 +43,7 @@ export function AuthStatus({ locale }: { locale: Locale }) {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [initialUser]);
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);

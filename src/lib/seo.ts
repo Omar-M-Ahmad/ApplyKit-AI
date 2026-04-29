@@ -47,6 +47,14 @@ export const pageSeo = {
     },
     path: "/pricing"
   },
+  billing: {
+    title: { en: "Billing — ApplyKit AI", ar: "الفوترة — ApplyKit AI" },
+    description: {
+      en: "Manage your ApplyKit AI plan, usage limits, subscription access, and billing actions.",
+      ar: "أدر خطة ApplyKit AI، حدود الاستخدام، الاشتراك، وإجراءات الفوترة."
+    },
+    path: "/billing"
+  },
   auth: {
     title: { en: "Account — Sync Your Resume Versions", ar: "الحساب — مزامنة نسخ السيرة" },
     description: {

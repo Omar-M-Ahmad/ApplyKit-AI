@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { attachSessionCookie, createId, createSession, normalizeEmail, publicUser, serializeAuthUser } from "@/lib/server/auth";
 import { getSql } from "@/lib/server/db";
-import { validationError, serverError } from "@/lib/server/http";
+import { readJsonBody, serverError, validationError } from "@/lib/server/http";
 import { hashPassword } from "@/lib/server/password";
 import { ensureDatabaseSchema } from "@/lib/server/schema";
+import { getClientIp, rateLimit } from "@/lib/server/rate-limit";
 
 interface RegisterBody {
   name?: string;
@@ -11,9 +12,21 @@ interface RegisterBody {
   password?: string;
 }
 
+interface UserRow {
+  id: string;
+  name: string;
+  email: string;
+  plan: string;
+  role: string;
+  created_at: string;
+}
+
 export async function POST(request: Request) {
   try {
-    const body = (await request.json()) as RegisterBody;
+    const limiter = rateLimit({ key: `auth:register:${getClientIp(request)}`, limit: 12, windowMs: 15 * 60 * 1000 });
+    if (!limiter.allowed) return validationError("Too many registration attempts. Try again shortly.", 429, "rate_limited");
+
+    const body = await readJsonBody<RegisterBody>(request);
     const name = body.name?.trim() || "ApplyKit User";
     const email = normalizeEmail(body.email || "");
     const password = body.password || "";
@@ -33,8 +46,8 @@ export async function POST(request: Request) {
     const rows = (await sql`
       insert into auth_users (id, name, email, password_hash)
       values (${id}, ${name}, ${email}, ${passwordHash})
-      returning id, name, email, plan, created_at
-    `) as { id: string; name: string; email: string; plan: string; created_at: string }[];
+      returning id, name, email, plan, role, created_at
+    `) as UserRow[];
 
     const user = serializeAuthUser(rows[0]);
     const token = await createSession(user.id);

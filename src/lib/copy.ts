@@ -96,3 +96,25 @@ export const templateGridCopy = {
   openStudio: { en: "Open Studio", ar: "افتح الاستوديو" },
   templateChoice: { en: "Current template", ar: "القالب الحالي" }
 } satisfies Record<string, LocalizedText>;
+
+export const billingCopy = {
+  eyebrow: { en: "Billing", ar: "الفوترة" },
+  title: { en: "Plan, limits, and account access in one place.", ar: "الخطة والحدود وصلاحيات الحساب في مكان واحد." },
+  subtitle: {
+    en: "Review your current plan, monitor monthly usage, and upgrade when the free workspace becomes too small.",
+    ar: "راجع خطتك الحالية، تابع الاستخدام الشهري، وقم بالترقية عندما تصبح المساحة المجانية محدودة."
+  },
+  upgradePro: { en: "Upgrade to Pro", ar: "الترقية إلى Pro" },
+  upgradeTeam: { en: "Contact / Team plan", ar: "خطة الفريق" },
+  manageBilling: { en: "Manage billing", ar: "إدارة الفوترة" },
+  notConfigured: {
+    en: "Billing is not configured yet. Add Stripe keys and price IDs in .env.local.",
+    ar: "الفوترة غير مفعلة بعد. أضف مفاتيح Stripe ومعرّفات الأسعار في .env.local."
+  },
+  serverLimits: { en: "Server-side limits", ar: "حدود من السيرفر" },
+  serverLimitsBody: {
+    en: "Resume versions, AI job analyses, and PDF exports are checked on the server for signed-in accounts.",
+    ar: "نسخ السيرة، تحليلات الوظيفة، وتصدير PDF يتم فحص حدودها من السيرفر للحسابات المسجلة."
+  },
+  role: { en: "Role", ar: "الصلاحية" }
+} satisfies Record<string, LocalizedText>;

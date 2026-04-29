@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createId, getCurrentUser } from "@/lib/server/auth";
 import { getSql } from "@/lib/server/db";
-import { serverError, validationError } from "@/lib/server/http";
+import { readJsonBody, serverError, validationError } from "@/lib/server/http";
 import { ensureDatabaseSchema } from "@/lib/server/schema";
 
 interface SaveApplicationKitBody {
@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     const user = await getCurrentUser();
     if (!user) return validationError("Authentication is required.", 401);
 
-    const body = (await request.json()) as SaveApplicationKitBody;
+    const body = await readJsonBody<SaveApplicationKitBody>(request);
     const content = body.content?.trim() || "";
     const title = body.title?.trim() || "Application kit";
 

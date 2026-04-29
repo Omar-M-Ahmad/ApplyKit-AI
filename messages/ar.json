@@ -17,7 +17,8 @@
     "account": "الحساب",
     "signIn": "تسجيل الدخول",
     "openMenu": "فتح القائمة",
-    "closeMenu": "إغلاق القائمة"
+    "closeMenu": "إغلاق القائمة",
+    "billing": "الفوترة"
   },
   "Common": {
     "pageDocumentation": "دليل سريع",
