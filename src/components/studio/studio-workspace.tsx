@@ -38,7 +38,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { ResumeTemplatePreview } from "@/components/templates/resume-template-preview";
-import type { Locale } from "@/i18n/routing";
+import { Link, type Locale } from "@/i18n/routing";
+import { planCopy } from "@/lib/copy";
 import { interviewQuestions, studioCopy, templates } from "@/lib/content";
 import {
   buildApplicationKitText,
@@ -69,6 +70,7 @@ import {
   ACTIVE_RESUME_VERSION_STORAGE_KEY,
   normalizeTemplateId
 } from "@/lib/resume";
+import { canCreateResumeVersion, getPlanDefinition, getPlanUsage, normalizePlanId } from "@/lib/plans";
 import type { AiChatResponse, ApplicationMetadata, ChatMessage, JobMatchAnalysis, OutputTab, ResumeDraft, ResumeTemplateId, ResumeVersion } from "@/lib/types";
 import { getTextDirection, pick } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -78,6 +80,7 @@ interface AuthUser {
   id: string;
   name: string;
   email: string;
+  plan?: string;
 }
 
 const iconMap = {
@@ -118,6 +121,11 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
   const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastSyncedPayloadRef = useRef("");
   const [isPending, startTransition] = useTransition();
+
+  const activePlanId = normalizePlanId(authUser?.plan);
+  const activePlan = getPlanDefinition(activePlanId);
+  const activePlanUsage = getPlanUsage(versions);
+  const canCreateMoreVersions = canCreateResumeVersion(activePlanId, versions);
 
   const activeVersion = useMemo(() => versions.find((version) => version.id === activeVersionId) || versions[0], [activeVersionId, versions]);
   const jobAnalysis = activeVersionId ? jobAnalyses[activeVersionId] : undefined;
@@ -199,7 +207,7 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
           setActiveVersionId(activeFromAccount?.id || accountVersions[0].id);
         }
 
-        setAuthUser(user);
+        setAuthUser({ ...user, plan: normalizePlanId(user.plan) });
         setCloudStatus("account");
       } catch {
         // Keep local-only mode when auth or the database is not configured.
@@ -266,6 +274,11 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
   }
 
   function createNewVersion() {
+    if (!canCreateMoreVersions) {
+      setSaveStatus(pick(locale, planCopy.limitReached));
+      return;
+    }
+
     const version = createResumeVersion({
       name: `${pick(locale, studioCopy.versions.defaultName)} ${versions.length + 1}`,
       metadata: { selectedTemplateId: metadata.selectedTemplateId }
@@ -278,6 +291,10 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
 
   function duplicateActiveVersion() {
     if (!activeVersion) return;
+    if (!canCreateMoreVersions) {
+      setSaveStatus(pick(locale, planCopy.limitReached));
+      return;
+    }
     const duplicated = duplicateResumeVersion(activeVersion, pick(locale, studioCopy.versions.duplicateSuffix));
     setVersions((current) => [...current, duplicated]);
     setActiveVersionId(duplicated.id);
@@ -536,6 +553,7 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
         exportKitLabel={pick(locale, studioCopy.versions.exportKit)}
         cloudLabel={cloudStatus === "account" ? pick(locale, studioCopy.versions.savedToAccount) : pick(locale, studioCopy.versions.localOnly)}
         isCloudSaving={isCloudSaving}
+        planLabel={`${pick(locale, planCopy.currentPlan)}: ${pick(locale, activePlan.name)}`}
       />
 
       <VersionManager
@@ -549,6 +567,11 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
         createNewVersion={createNewVersion}
         duplicateActiveVersion={duplicateActiveVersion}
         deleteActiveVersion={deleteActiveVersion}
+        canCreateVersion={canCreateMoreVersions}
+        planName={pick(locale, activePlan.name)}
+        usageText={`${activePlanUsage.resumeVersions}/${activePlan.maxResumeVersions ?? "∞"}`}
+        limitReachedLabel={pick(locale, planCopy.limitReached)}
+        upgradeLabel={pick(locale, planCopy.upgradeCta)}
       />
 
       {saveStatus && <p className="no-print mt-3 text-xs text-success">{saveStatus}</p>}
@@ -594,7 +617,7 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
   );
 }
 
-function TopWorkspaceBar({ locale, progress, atsScore, jobMatch, missingCount, onSave, onPrint, onExportResumePdf, onExportCoverPdf, onExportKitPdf, onExportKit, saveLabel, printLabel, exportResumeLabel, exportCoverLabel, exportKitPdfLabel, exportKitLabel, cloudLabel, isCloudSaving }: {
+function TopWorkspaceBar({ locale, progress, atsScore, jobMatch, missingCount, onSave, onPrint, onExportResumePdf, onExportCoverPdf, onExportKitPdf, onExportKit, saveLabel, printLabel, exportResumeLabel, exportCoverLabel, exportKitPdfLabel, exportKitLabel, cloudLabel, isCloudSaving, planLabel }: {
   locale: Locale;
   progress: number;
   atsScore: number;
@@ -614,6 +637,7 @@ function TopWorkspaceBar({ locale, progress, atsScore, jobMatch, missingCount, o
   exportKitLabel: string;
   cloudLabel: string;
   isCloudSaving: boolean;
+  planLabel: string;
 }) {
   const t = useTranslations("Studio");
   const steps = [t("stepInterview"), t("stepOptimize"), t("stepFinalize")];
@@ -633,6 +657,7 @@ function TopWorkspaceBar({ locale, progress, atsScore, jobMatch, missingCount, o
         <Badge tone="primary">{t("jobMatch")}: {jobMatch}%</Badge>
         <Badge tone={missingCount ? "warning" : "success"}>{t("missingKeywords")}: {missingCount}</Badge>
         <Badge tone={isCloudSaving ? "warning" : "muted"}>{isCloudSaving ? pick(locale, studioCopy.versions.syncing) : cloudLabel}</Badge>
+        <Badge tone="primary">{planLabel}</Badge>
         <Button type="button" variant="secondary" size="sm" onClick={onSave}><Save className="h-3.5 w-3.5" /> {saveLabel}</Button>
         <Button type="button" variant="secondary" size="sm" onClick={onPrint}><Printer className="h-3.5 w-3.5" /> {printLabel}</Button>
         <Button type="button" size="sm" onClick={onExportResumePdf}><Download className="h-3.5 w-3.5" /> {exportResumeLabel}</Button>
@@ -656,7 +681,12 @@ function VersionManager({
   updateMetadata,
   createNewVersion,
   duplicateActiveVersion,
-  deleteActiveVersion
+  deleteActiveVersion,
+  canCreateVersion,
+  planName,
+  usageText,
+  limitReachedLabel,
+  upgradeLabel
 }: {
   locale: Locale;
   versions: ResumeVersion[];
@@ -668,6 +698,11 @@ function VersionManager({
   createNewVersion: () => void;
   duplicateActiveVersion: () => void;
   deleteActiveVersion: () => void;
+  canCreateVersion: boolean;
+  planName: string;
+  usageText: string;
+  limitReachedLabel: string;
+  upgradeLabel: string;
 }) {
   const copy = studioCopy.versions;
   const metadata = activeVersion?.metadata || emptyApplicationMetadata;
@@ -678,6 +713,11 @@ function VersionManager({
         <div>
           <h2 className="text-sm font-semibold">{pick(locale, copy.managerTitle)}</h2>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">{pick(locale, copy.managerDescription)}</p>
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <Badge tone="primary">{planName}</Badge>
+            <span>{pick(locale, planCopy.resumeVersions)}: {usageText}</span>
+            {!canCreateVersion && <Link href="/pricing" locale={locale} className="font-semibold text-primary hover:underline">{upgradeLabel}</Link>}
+          </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-[0.9fr_1.1fr]">
             <label className="text-xs text-muted-foreground">
               {pick(locale, copy.selectVersion)}
@@ -701,9 +741,10 @@ function VersionManager({
             </label>
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
-            <Button type="button" size="sm" onClick={createNewVersion}><Plus className="h-3.5 w-3.5" /> {pick(locale, copy.newVersion)}</Button>
-            <Button type="button" size="sm" variant="secondary" onClick={duplicateActiveVersion}><Copy className="h-3.5 w-3.5" /> {pick(locale, copy.duplicateVersion)}</Button>
+            <Button type="button" size="sm" onClick={createNewVersion} disabled={!canCreateVersion}><Plus className="h-3.5 w-3.5" /> {pick(locale, copy.newVersion)}</Button>
+            <Button type="button" size="sm" variant="secondary" onClick={duplicateActiveVersion} disabled={!canCreateVersion}><Copy className="h-3.5 w-3.5" /> {pick(locale, copy.duplicateVersion)}</Button>
             <Button type="button" size="sm" variant="secondary" onClick={deleteActiveVersion}><Trash2 className="h-3.5 w-3.5" /> {pick(locale, copy.deleteVersion)}</Button>
+            {!canCreateVersion && <p className="basis-full text-xs text-warning">{limitReachedLabel}</p>}
           </div>
         </div>
 
@@ -953,24 +994,6 @@ function ResumePreview({ locale, draft, templateId }: { locale: Locale; draft: R
   return (
     <div className="mx-auto max-w-[210mm]">
       <ResumeTemplatePreview locale={locale} draft={draft} templateId={templateId} printArea />
-    </div>
-  );
-}
-function SectionTitle({ children, light = false }: { children: ReactNode; light?: boolean }) {
-  return <h3 className={cn("mb-2 mt-5 border-b pb-1 text-sm font-semibold", light ? "border-white/20 text-white/60" : "border-primary text-foreground")}>{children}</h3>;
-}
-
-function ExperienceItem({ title, company, years, bullets }: { title: string; company: string; years: string; bullets: string[] }) {
-  return (
-    <div className="mb-4">
-      <div className="mb-1 flex justify-between gap-3">
-        <h4 className="text-xs font-semibold">{title}</h4>
-        <span className="text-[10px] text-muted-foreground">{years}</span>
-      </div>
-      <p className="mb-2 text-[10px] text-primary">{company}</p>
-      <ul className="space-y-1 text-[10px] leading-5 text-muted-foreground">
-        {bullets.map((bullet) => <li key={bullet} className="flex gap-2"><span className="mt-1 text-primary">•</span><span>{bullet}</span></li>)}
-      </ul>
     </div>
   );
 }
@@ -1252,7 +1275,7 @@ function JobMatchAnalysisCard({ locale, analysis, isAnalyzing, error, onAnalyze,
           <h3 className="flex items-center gap-2 text-sm font-semibold"><Target className="h-4 w-4 text-primary" /> {pick(locale, copy.aiJobMatchTitle)}</h3>
           <p className="mt-2 text-xs leading-5 text-muted-foreground">{pick(locale, copy.aiJobMatchDescription)}</p>
         </div>
-        <Button type="button" size="sm" onClick={onAnalyze} disabled={isAnalyzing}>
+        <Button className="py-5" type="button" size="sm" onClick={onAnalyze} disabled={isAnalyzing}>
           <Sparkles className="h-3.5 w-3.5" /> {isAnalyzing ? pick(locale, copy.analyzingJob) : pick(locale, copy.runAiJobMatch)}
         </Button>
       </div>

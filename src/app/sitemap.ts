@@ -1,18 +1,18 @@
 import type { MetadataRoute } from "next";
-
-const routes = ["", "/studio", "/templates", "/dashboard", "/pricing", "/auth", "/results", "/faq", "/privacy", "/terms"];
-const locales = ["en", "ar"];
+import { routing } from "@/i18n/routing";
+import { getSiteUrl, pageSeo } from "@/lib/seo";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const baseUrl = getSiteUrl();
   const now = new Date();
+  const pages = Object.values(pageSeo);
 
-  return locales.flatMap((locale) =>
-    routes.map((route) => ({
-      url: `${baseUrl}/${locale}${route}`,
+  return routing.locales.flatMap((locale) =>
+    pages.map((page) => ({
+      url: `${baseUrl}/${locale}${page.path}`,
       lastModified: now,
-      changeFrequency: "weekly" as const,
-      priority: route === "" ? 1 : 0.8
+      changeFrequency: page.path === "" ? "daily" as const : "weekly" as const,
+      priority: page.path === "" ? 1 : page.path === "/studio" ? 0.95 : 0.8
     }))
   );
 }

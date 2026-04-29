@@ -1,23 +1,18 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
-import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { routing, type Locale } from "@/i18n/routing";
+import { buildPageMetadata } from "@/lib/seo";
 import "../globals.css";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  const safeLocale = hasLocale(routing.locales, locale) ? locale : routing.defaultLocale;
-  const t = await getTranslations({ locale: safeLocale, namespace: "Meta" });
+  const safeLocale = hasLocale(routing.locales, locale) ? locale as Locale : routing.defaultLocale;
 
-  return {
-    title: t("title"),
-    description: t("description"),
-    metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000")
-  };
+  return buildPageMetadata(safeLocale, "home");
 }
 
 export function generateStaticParams() {

@@ -51,7 +51,7 @@ function ModernTechTemplate({ locale, draft, compact, printArea }: TemplateProps
           <ContactList draft={draft} light compact={compact} />
           <SmallTitle light compact={compact}>{pick(locale, copy.skills)}</SmallTitle>
           <div className="flex flex-wrap gap-1.5">
-            {skills.map((skill) => <span key={skill} className="rounded bg-white/10 px-2 py-1 text-[10px] text-white/80">{skill}</span>)}
+            {skills.map((skill, index) => <span key={`${skill}-${index}`} className="rounded bg-white/10 px-2 py-1 text-[10px] text-white/80">{skill}</span>)}
           </div>
         </aside>
         <main className={cn("flex-1", compact ? "p-3" : "p-7")}>

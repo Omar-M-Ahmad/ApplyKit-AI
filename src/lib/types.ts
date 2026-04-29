@@ -1,6 +1,7 @@
 export type AppLocale = "en" | "ar";
 export type OutputTab = "resume" | "linkedin" | "cover" | "ats" | "kit";
 export type TemplateCategory = "all" | "ats" | "tech" | "executive" | "creative" | "arabic" | "entry";
+export type PlanId = "free" | "pro" | "team";
 export type ResumeTemplateId = "executive-clean" | "modern-tech" | "arabic-professional" | "compact-ats" | "fresh-graduate" | "creative-profile" | "product-manager" | "developer-focus";
 
 export interface LocalizedText {

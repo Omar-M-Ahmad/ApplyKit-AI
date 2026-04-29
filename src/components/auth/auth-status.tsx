@@ -4,21 +4,17 @@ import { LogOut, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Locale } from "@/i18n/routing";
 import { Link } from "@/i18n/routing";
+import { authStatusCopy } from "@/lib/copy";
+import { pick } from "@/lib/types";
 
 interface AuthUser {
   name: string;
   email: string;
 }
 
-const copy = {
-  signIn: { en: "Sign in", ar: "دخول" },
-  logout: { en: "Logout", ar: "خروج" }
-};
-
 export function AuthStatus({ locale }: { locale: Locale }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const text = (value: { en: string; ar: string }) => value[locale];
 
   useEffect(() => {
     let mounted = true;
@@ -53,7 +49,7 @@ export function AuthStatus({ locale }: { locale: Locale }) {
   if (!user) {
     return (
       <Link href="/auth" locale={locale} className="hidden h-8 items-center rounded-lg border border-border bg-card px-3 text-xs font-medium transition hover:bg-secondary sm:flex">
-        {text(copy.signIn)}
+        {pick(locale, authStatusCopy.signIn)}
       </Link>
     );
   }
@@ -64,7 +60,7 @@ export function AuthStatus({ locale }: { locale: Locale }) {
         <UserRound className="h-3.5 w-3.5" />
       </span>
       <span className="max-w-24 truncate text-xs font-medium" title={user.email}>{user.name || user.email}</span>
-      <button type="button" onClick={logout} className="focus-ring inline-flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground transition hover:bg-secondary hover:text-foreground" aria-label={text(copy.logout)}>
+      <button type="button" onClick={logout} className="focus-ring inline-flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground transition hover:bg-secondary hover:text-foreground" aria-label={pick(locale, authStatusCopy.logout)}>
         <LogOut className="h-3.5 w-3.5" />
       </button>
     </div>

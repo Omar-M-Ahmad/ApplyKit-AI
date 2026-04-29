@@ -473,7 +473,7 @@ export const pricingPlans = [
     ctaKey: "choosePro",
     highlighted: true,
     features: [
-      { en: "Unlimited local resume versions", ar: "نسخ محلية غير محدودة للسيرة" },
+      { en: "Unlimited resume versions", ar: "نسخ غير محدودة للسيرة" },
       { en: "Per-job application kits", ar: "حزمة لكل وظيفة" },
       { en: "Keyword and weak-bullet insights", ar: "تحليل الكلمات والنقاط الضعيفة" },
       { en: "LinkedIn and cover letter variants", ar: "نسخ LinkedIn وخطاب تقديم" }
@@ -490,7 +490,7 @@ export const pricingPlans = [
       { en: "Shared review workflow", ar: "سير مراجعة مشترك" },
       { en: "Candidate progress overview", ar: "نظرة على تقدم المرشحين" },
       { en: "Team templates", ar: "قوالب للفريق" },
-      { en: "Future database-backed accounts", ar: "حسابات مدعومة بقاعدة بيانات لاحقًا" }
+      { en: "Database-backed accounts", ar: "حسابات مدعومة بقاعدة البيانات" }
     ]
   }
 ];

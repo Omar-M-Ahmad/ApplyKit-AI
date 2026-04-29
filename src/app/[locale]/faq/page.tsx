@@ -5,13 +5,21 @@
  * - Answers core product objections around bilingual support, ATS, export, privacy, and job tailoring.
  * - Keeps FAQ content centralized in src/lib/content.ts.
  */
+import type { Metadata } from "next";
 import { HelpCircle } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import type { Locale } from "@/i18n/routing";
+import { buildPageMetadata } from "@/lib/seo";
 import { faqItems } from "@/lib/content";
 import { pick } from "@/lib/types";
+
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }): Promise<Metadata> {
+  const { locale } = await params;
+  return buildPageMetadata(locale, "faq");
+}
 
 export default async function FAQPage({ params }: { params: Promise<{ locale: Locale }> }) {
   const { locale } = await params;

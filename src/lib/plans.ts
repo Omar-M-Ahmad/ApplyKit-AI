@@ -1,0 +1,70 @@
+import type { LocalizedText, PlanId, ResumeVersion } from "./types";
+
+export interface PlanDefinition {
+  id: PlanId;
+  name: LocalizedText;
+  badge: LocalizedText;
+  maxResumeVersions: number | null;
+  maxAiJobAnalysesPerMonth: number | null;
+  maxPdfExportsPerMonth: number | null;
+}
+
+export interface PlanUsageSnapshot {
+  resumeVersions: number;
+  aiJobAnalysesThisMonth: number;
+  pdfExportsThisMonth: number;
+}
+
+export const DEFAULT_PLAN_ID: PlanId = "free";
+
+export const planDefinitions: Record<PlanId, PlanDefinition> = {
+  free: {
+    id: "free",
+    name: { en: "Free", ar: "مجاني" },
+    badge: { en: "Free plan", ar: "الخطة المجانية" },
+    maxResumeVersions: 1,
+    maxAiJobAnalysesPerMonth: 3,
+    maxPdfExportsPerMonth: 3
+  },
+  pro: {
+    id: "pro",
+    name: { en: "Pro", ar: "Pro" },
+    badge: { en: "Pro plan", ar: "خطة Pro" },
+    maxResumeVersions: null,
+    maxAiJobAnalysesPerMonth: null,
+    maxPdfExportsPerMonth: null
+  },
+  team: {
+    id: "team",
+    name: { en: "Career Team", ar: "فريق مهني" },
+    badge: { en: "Team plan", ar: "خطة الفريق" },
+    maxResumeVersions: null,
+    maxAiJobAnalysesPerMonth: null,
+    maxPdfExportsPerMonth: null
+  }
+};
+
+export function normalizePlanId(value?: string | null): PlanId {
+  return value === "pro" || value === "team" ? value : DEFAULT_PLAN_ID;
+}
+
+export function getPlanDefinition(planId?: string | null) {
+  return planDefinitions[normalizePlanId(planId)];
+}
+
+export function getPlanUsage(versions: ResumeVersion[]): PlanUsageSnapshot {
+  return {
+    resumeVersions: versions.length,
+    aiJobAnalysesThisMonth: 0,
+    pdfExportsThisMonth: 0
+  };
+}
+
+export function canCreateResumeVersion(planId: PlanId, versions: ResumeVersion[]) {
+  const plan = getPlanDefinition(planId);
+  return plan.maxResumeVersions === null || versions.length < plan.maxResumeVersions;
+}
+
+export function formatPlanLimit(value: number | null) {
+  return value === null ? "∞" : value.toString();
+}

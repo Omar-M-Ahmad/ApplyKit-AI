@@ -5,6 +5,8 @@
  * - Builds trust with realistic social proof, before/after comparisons, and a responsible disclaimer.
  * - Keeps metrics as demo content until production analytics or verified testimonials are connected.
  */
+import type { Metadata } from "next";
+import { buildPageMetadata } from "@/lib/seo";
 import { ArrowRight, CheckCircle2, TrendingUp, Users } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +15,12 @@ import { Link, type Locale } from "@/i18n/routing";
 import { resultsCopy } from "@/lib/content";
 import { isArabicLocale, pick } from "@/lib/types";
 import { cn } from "@/lib/utils";
+
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }): Promise<Metadata> {
+  const { locale } = await params;
+  return buildPageMetadata(locale, "results");
+}
 
 export default async function ResultsPage({ params }: { params: Promise<{ locale: Locale }> }) {
   const { locale } = await params;

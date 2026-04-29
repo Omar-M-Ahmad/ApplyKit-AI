@@ -5,9 +5,17 @@
  * - Helps users choose the right resume structure before generating content.
  * - Separates page-level copy from reusable template card behavior.
  */
+import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { TemplatesGrid } from "@/components/templates/templates-grid";
 import type { Locale } from "@/i18n/routing";
+import { buildPageMetadata } from "@/lib/seo";
+
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }): Promise<Metadata> {
+  const { locale } = await params;
+  return buildPageMetadata(locale, "templates");
+}
 
 export default async function TemplatesPage({ params }: { params: Promise<{ locale: Locale }> }) {
   const { locale } = await params;

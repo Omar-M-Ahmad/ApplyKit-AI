@@ -12,6 +12,7 @@ export interface AuthUser {
   name: string;
   email: string;
   createdAt: string;
+  plan: string;
 }
 
 interface UserSessionRow {
@@ -19,6 +20,7 @@ interface UserSessionRow {
   name: string;
   email: string;
   created_at: string;
+  plan: string;
 }
 
 export function createId() {
@@ -34,7 +36,8 @@ export function serializeAuthUser(row: UserSessionRow): AuthUser {
     id: row.id,
     name: row.name,
     email: row.email,
-    createdAt: new Date(row.created_at).toISOString()
+    createdAt: new Date(row.created_at).toISOString(),
+    plan: row.plan || "free"
   };
 }
 
@@ -43,7 +46,8 @@ export function publicUser(user: AuthUser) {
     id: user.id,
     name: user.name,
     email: user.email,
-    createdAt: user.createdAt
+    createdAt: user.createdAt,
+    plan: user.plan
   };
 }
 
@@ -59,7 +63,7 @@ export async function getCurrentUser() {
   const sql = getSql();
   const tokenHash = hashToken(token);
   const rows = (await sql`
-    select u.id, u.name, u.email, u.created_at
+    select u.id, u.name, u.email, u.plan, u.created_at
     from auth_sessions s
     inner join auth_users u on u.id = s.user_id
     where s.token_hash = ${tokenHash}

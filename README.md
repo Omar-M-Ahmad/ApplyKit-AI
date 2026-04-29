@@ -273,3 +273,28 @@ Recommended checks:
 pnpm typecheck
 pnpm build
 ```
+
+## Phase 7A — Plan Limits, i18n Normalization & Production Cleanup
+
+This phase prepares the product for a cleaner Free/Pro path without adding payment processing yet.
+
+Added/fixed:
+
+- Added a plan foundation with `free`, `pro`, and `team` plan definitions.
+- Added a `plan` column to `auth_users` with a safe `free` default.
+- Returned the user plan from `/api/auth/me`, login, and registration flows.
+- Added Free-plan usage visibility in Studio and Dashboard.
+- Disabled creating/duplicating extra resume versions once the Free limit is reached.
+- Kept existing saved versions safe; limits only block creating additional versions.
+- Centralized Auth, AuthStatus, Dashboard, and Plan UI copy in `src/lib/copy.ts`.
+- Added page-level SEO metadata through `src/lib/seo.ts`.
+- Updated sitemap and robots to use the same centralized SEO route map.
+- Removed unused helper functions and cleanup leftovers.
+- Removed duplicate favicon output and generated TypeScript cache files from the final package.
+
+Recommended checks:
+
+```bash
+pnpm typecheck
+pnpm build
+```

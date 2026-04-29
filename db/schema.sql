@@ -5,10 +5,13 @@ create table if not exists auth_users (
   id text primary key,
   name text not null,
   email text not null unique,
+  plan text not null default 'free',
   password_hash text not null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table auth_users add column if not exists plan text not null default 'free';
 
 create table if not exists auth_sessions (
   id text primary key,

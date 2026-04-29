@@ -7,29 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ResumeTemplatePreview } from "@/components/templates/resume-template-preview";
 import type { Locale } from "@/i18n/routing";
+import { templateFilters, templateGridCopy } from "@/lib/copy";
 import { templates, templateTips } from "@/lib/content";
 import { SELECTED_TEMPLATE_STORAGE_KEY, DEFAULT_TEMPLATE_ID, normalizeTemplateId } from "@/lib/resume";
 import type { ResumeTemplateId, TemplateCategory } from "@/lib/types";
 import { pick } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const filters: { id: TemplateCategory; label: { en: string; ar: string } }[] = [
-  { id: "all", label: { en: "All", ar: "الكل" } },
-  { id: "ats", label: { en: "ATS", ar: "ATS" } },
-  { id: "tech", label: { en: "Tech", ar: "تقني" } },
-  { id: "executive", label: { en: "Executive", ar: "تنفيذي" } },
-  { id: "creative", label: { en: "Creative", ar: "إبداعي" } },
-  { id: "arabic", label: { en: "Arabic RTL", ar: "عربي RTL" } },
-  { id: "entry", label: { en: "Entry Level", ar: "بداية مهنية" } }
-];
-
-const copy = {
-  previewTitle: { en: "Live template preview", ar: "معاينة القالب" },
-  previewHint: { en: "Preview and select the layout before building the CV in Studio.", ar: "عاين القالب واختر الشكل قبل بناء السيرة داخل الاستوديو." },
-  selectedForStudio: { en: "Saved for Studio", ar: "تم حفظه للاستوديو" },
-  openStudio: { en: "Open Studio", ar: "افتح الاستوديو" },
-  templateChoice: { en: "Current template", ar: "القالب الحالي" }
-};
 
 interface TemplatesGridProps {
   locale: Locale;
@@ -69,7 +53,7 @@ export function TemplatesGrid({ locale, useLabel, previewLabel, selectedLabel, a
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
       <div className="space-y-5">
         <div className="flex flex-wrap gap-2 rounded-2xl border border-border bg-card p-2">
-          {filters.map((item) => (
+          {templateFilters.map((item) => (
             <button
               key={item.id}
               type="button"
@@ -133,20 +117,20 @@ export function TemplatesGrid({ locale, useLabel, previewLabel, selectedLabel, a
               <LayoutTemplate className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-base font-semibold">{pick(locale, copy.previewTitle)}</h2>
-              <p className="mt-1 text-xs leading-5 text-muted-foreground">{pick(locale, copy.previewHint)}</p>
+              <h2 className="text-base font-semibold">{pick(locale, templateGridCopy.previewTitle)}</h2>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">{pick(locale, templateGridCopy.previewHint)}</p>
             </div>
           </div>
           <div className="mb-4 overflow-hidden rounded-xl border border-border bg-background p-3">
             <ResumeTemplatePreview templateId={previewId} locale={locale} compact />
           </div>
           <div className="rounded-xl bg-secondary p-3">
-            <p className="text-xs text-muted-foreground">{pick(locale, copy.templateChoice)}</p>
+            <p className="text-xs text-muted-foreground">{pick(locale, templateGridCopy.templateChoice)}</p>
             <p className="mt-1 text-sm font-semibold">{pick(locale, activePreview.name)}</p>
           </div>
           <div className="mt-4 grid grid-cols-2 gap-2">
-            <Button type="button" variant="secondary" size="sm" onClick={() => selectTemplate(previewId)}>{pick(locale, copy.selectedForStudio)}</Button>
-            <Button type="button" size="sm" onClick={openStudio}>{pick(locale, copy.openStudio)}</Button>
+            <Button type="button" variant="secondary" size="sm" onClick={() => selectTemplate(previewId)}>{pick(locale, templateGridCopy.selectedForStudio)}</Button>
+            <Button type="button" size="sm" onClick={openStudio}>{pick(locale, templateGridCopy.openStudio)}</Button>
           </div>
         </Card>
 

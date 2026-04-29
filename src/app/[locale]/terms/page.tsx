@@ -5,10 +5,18 @@
  * - Sets responsible expectations for AI-assisted resume output.
  * - Avoids promising interviews, hiring, or guaranteed outcomes.
  */
+import type { Metadata } from "next";
 import { Card } from "@/components/ui/card";
 import type { Locale } from "@/i18n/routing";
+import { buildPageMetadata } from "@/lib/seo";
 import { legalCopy } from "@/lib/content";
 import { pick } from "@/lib/types";
+
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }): Promise<Metadata> {
+  const { locale } = await params;
+  return buildPageMetadata(locale, "terms");
+}
 
 export default async function TermsPage({ params }: { params: Promise<{ locale: Locale }> }) {
   const { locale } = await params;

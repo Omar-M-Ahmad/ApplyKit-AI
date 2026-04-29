@@ -5,10 +5,18 @@
  * - Explains the starter's current local-first data behavior.
  * - Sets the production responsibilities required before adding accounts or cloud storage.
  */
+import type { Metadata } from "next";
 import { Card } from "@/components/ui/card";
 import type { Locale } from "@/i18n/routing";
+import { buildPageMetadata } from "@/lib/seo";
 import { legalCopy } from "@/lib/content";
 import { pick } from "@/lib/types";
+
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }): Promise<Metadata> {
+  const { locale } = await params;
+  return buildPageMetadata(locale, "privacy");
+}
 
 export default async function PrivacyPage({ params }: { params: Promise<{ locale: Locale }> }) {
   const { locale } = await params;

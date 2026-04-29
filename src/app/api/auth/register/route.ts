@@ -33,8 +33,8 @@ export async function POST(request: Request) {
     const rows = (await sql`
       insert into auth_users (id, name, email, password_hash)
       values (${id}, ${name}, ${email}, ${passwordHash})
-      returning id, name, email, created_at
-    `) as { id: string; name: string; email: string; created_at: string }[];
+      returning id, name, email, plan, created_at
+    `) as { id: string; name: string; email: string; plan: string; created_at: string }[];
 
     const user = serializeAuthUser(rows[0]);
     const token = await createSession(user.id);

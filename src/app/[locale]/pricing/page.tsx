@@ -9,14 +9,22 @@
  * - Pricing copy is centralized in src/lib/content.ts.
  * - This page is safe for MVP validation before adding billing, auth, or database-backed plans.
  */
+import type { Metadata } from "next";
 import { CheckCircle2, Sparkles } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Link, type Locale } from "@/i18n/routing";
+import { buildPageMetadata } from "@/lib/seo";
 import { pricingPageCopy, pricingPlans } from "@/lib/content";
 import { pick } from "@/lib/types";
 import { cn } from "@/lib/utils";
+
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }): Promise<Metadata> {
+  const { locale } = await params;
+  return buildPageMetadata(locale, "pricing");
+}
 
 export default async function PricingPage({ params }: { params: Promise<{ locale: Locale }> }) {
   const { locale } = await params;

@@ -9,6 +9,8 @@
  * - Static bilingual copy is centralized in src/lib/content.ts.
  * - Page-level text from next-intl stays in messages/{locale}.json.
  */
+import type { Metadata } from "next";
+import { buildPageMetadata } from "@/lib/seo";
 import { ArrowRight, CheckCircle2, FileText, Linkedin, Mail, Shield, Sparkles, Target, Wand2 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/button";
@@ -19,6 +21,12 @@ import { Link, type Locale } from "@/i18n/routing";
 import { faqItems, landingBadge, landingFeatures, landingFinalCtaBody, landingProblemCards, landingProblemIntro, landingSteps, landingTrustItems, templates } from "@/lib/content";
 import { isArabicLocale, pick } from "@/lib/types";
 import { cn } from "@/lib/utils";
+
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }): Promise<Metadata> {
+  const { locale } = await params;
+  return buildPageMetadata(locale, "home");
+}
 
 export default async function LandingPage({ params }: { params: Promise<{ locale: Locale }> }) {
   const { locale } = await params;
