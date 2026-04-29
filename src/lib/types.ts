@@ -63,6 +63,33 @@ export interface BeforeAfterSuggestion {
   reason: LocalizedText;
 }
 
+export type JobRequirementPriority = "must" | "nice";
+export type JobGapSeverity = "low" | "medium" | "high";
+
+export interface JobRequirement {
+  label: string;
+  priority: JobRequirementPriority;
+  evidence: string;
+  present: boolean;
+}
+
+export interface JobGap {
+  label: string;
+  severity: JobGapSeverity;
+  recommendation: string;
+}
+
+export interface JobMatchAnalysis {
+  summary: string;
+  matchScore: number;
+  mustHave: JobRequirement[];
+  niceToHave: JobRequirement[];
+  gaps: JobGap[];
+  suggestedBullets: string[];
+  tailoredSummary: string;
+  source: "gemini" | "local";
+}
+
 export interface TemplateItem {
   id: string;
   name: LocalizedText;

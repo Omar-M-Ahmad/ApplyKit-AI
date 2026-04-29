@@ -162,3 +162,26 @@ Recommended checks:
 pnpm typecheck
 pnpm build
 ```
+
+## Phase 4B — AI Job Matching & Scrollbar Polish
+
+This phase deepens the ATS/job-matching experience and improves site-wide scrolling polish.
+
+Added:
+
+- New `/api/ai/job-match` route for structured AI job-description analysis.
+- Gemini-powered deep match analysis when `GEMINI_API_KEY` is available.
+- Local deterministic fallback when no AI key is configured.
+- Must-have and nice-to-have requirement extraction.
+- Priority gaps with concrete recommendations.
+- Suggested resume bullets aligned with the target role.
+- Tailored professional summary generation.
+- “Create optimized version” action that creates a new job-specific resume version using the tailored summary and suggested bullets.
+- Site-wide custom scrollbar styling for a cleaner product feel.
+
+Recommended checks:
+
+```bash
+pnpm typecheck
+pnpm build
+```

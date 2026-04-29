@@ -2,6 +2,7 @@ import { interviewQuestions } from "./content";
 import type {
   ApplicationMetadata,
   BeforeAfterSuggestion,
+  JobMatchAnalysis,
   KeywordInsight,
   LinkedInVariant,
   LocalizedText,
@@ -337,6 +338,85 @@ export function buildCoverLetterParagraphs(draft: ResumeDraft, metadata: Applica
   ];
 }
 
+export function buildLocalJobMatchAnalysis(draft: ResumeDraft, locale: "en" | "ar"): JobMatchAnalysis {
+  const keywordInsights = getKeywordInsights(draft);
+  const presentKeywords = keywordInsights.filter((item) => item.present).map((item) => item.keyword);
+  const missingKeywords = keywordInsights.filter((item) => !item.present).map((item) => item.keyword);
+  const matchScore = getJobMatch(draft);
+  const role = draft.targetRole || (locale === "ar" ? "الدور المستهدف" : "the target role");
+  const strongestProject = draft.projects.split(/[,—\n]/)[0]?.trim() || (locale === "ar" ? "أقوى مشروع لديك" : "your strongest project");
+  const mainKeyword = keywordInsights[0]?.keyword || role;
+
+  if (locale === "ar") {
+    return {
+      summary: missingKeywords.length
+        ? `السيرة مناسبة مبدئيًا لدور ${role}، لكنها تحتاج إدخال ${missingKeywords.slice(0, 3).join("، ")} داخل الخبرة والإنجازات بدل تركها خارج السياق.`
+        : `السيرة متوافقة بشكل جيد مع دور ${role}. ركّز الآن على جعل الإنجازات أكثر قياسًا وربطها بنتائج واضحة.`,
+      matchScore,
+      mustHave: keywordInsights.slice(0, 5).map((item) => ({
+        label: item.keyword,
+        priority: "must",
+        evidence: item.present ? "موجودة داخل محتوى السيرة الحالية." : "غير ظاهرة بوضوح في السيرة الحالية.",
+        present: item.present
+      })),
+      niceToHave: keywordInsights.slice(5, 10).map((item) => ({
+        label: item.keyword,
+        priority: "nice",
+        evidence: item.present ? "موجودة كدعم إضافي." : "يمكن إضافتها عند وجود خبرة حقيقية بها.",
+        present: item.present
+      })),
+      gaps: missingKeywords.slice(0, 5).map((keyword, index) => ({
+        label: keyword,
+        severity: index < 2 ? "high" : "medium",
+        recommendation: `أضف ${keyword} داخل إنجاز أو مشروع حقيقي، وليس فقط داخل قائمة المهارات.`
+      })),
+      suggestedBullets: [
+        `حسّنت ${strongestProject} باستخدام ${mainKeyword} وحققت أثرًا قابلًا للقياس على الأداء أو سرعة التسليم.`,
+        `طبّقت ممارسات مرتبطة بدور ${role} لتقليل العمل اليدوي وتحسين جودة التسليم للفريق.`,
+        missingKeywords[0]
+          ? `أضفت ${missingKeywords[0]} داخل سياق عملي مرتبط بالوصف الوظيفي المستهدف.`
+          : `حوّلت متطلبات المنتج إلى حلول إنتاجية قابلة للصيانة والتوسع.`
+      ],
+      tailoredSummary: `${role} بخبرة ${draft.experience} في بناء حلول قابلة للتوسع، مع تركيز على ${presentKeywords.slice(0, 4).join("، ") || draft.skills}. يمتلك خبرة في تحويل متطلبات العمل إلى مخرجات إنتاجية واضحة، مع تحسينات قابلة للقياس في الأداء والجودة.`,
+      source: "local"
+    };
+  }
+
+  return {
+    summary: missingKeywords.length
+      ? `The resume is directionally aligned with ${role}, but it should place ${missingKeywords.slice(0, 3).join(", ")} inside real experience bullets instead of leaving those requirements uncovered.`
+      : `The resume is well aligned with ${role}. The next improvement is adding sharper measurable outcomes and stronger job-specific language.`,
+    matchScore,
+    mustHave: keywordInsights.slice(0, 5).map((item) => ({
+      label: item.keyword,
+      priority: "must",
+      evidence: item.present ? "Found in the current resume content." : "Not clearly visible in the current resume content.",
+      present: item.present
+    })),
+    niceToHave: keywordInsights.slice(5, 10).map((item) => ({
+      label: item.keyword,
+      priority: "nice",
+      evidence: item.present ? "Present as supporting evidence." : "Add only if the candidate can defend it honestly.",
+      present: item.present
+    })),
+    gaps: missingKeywords.slice(0, 5).map((keyword, index) => ({
+      label: keyword,
+      severity: index < 2 ? "high" : "medium",
+      recommendation: `Add ${keyword} inside a real project or achievement, not only as a flat skill.`
+    })),
+    suggestedBullets: [
+      `Improved ${strongestProject} using ${mainKeyword}, producing measurable impact on performance, delivery speed, or team workflow.`,
+      `Applied ${role}-relevant practices to reduce manual work and improve delivery quality for the product team.`,
+      missingKeywords[0]
+        ? `Added ${missingKeywords[0]} in a practical context aligned with the target job description.`
+        : `Translated product requirements into production-ready systems that remained maintainable and scalable.`
+    ],
+    tailoredSummary: `${role} with ${draft.experience} of experience building scalable systems across ${presentKeywords.slice(0, 4).join(", ") || draft.skills}. Strong record of turning business requirements into production-ready delivery with measurable improvements in performance, reliability, and quality.`,
+    source: "local"
+  };
+}
+
+
 export function buildApplicationKitText({
   draft,
   metadata,
@@ -415,13 +495,15 @@ export function buildApplicationKitText({
 }
 
 export function buildSummary(draft: ResumeDraft, locale: "en" | "ar") {
-  const summaries = {
-    en: `${draft.targetRole} with ${draft.experience} of experience building scalable products across ${draft.skills}. Strong record of turning product requirements into production-ready systems, improving performance, and creating maintainable solutions.`,
-    ar: `${draft.targetRole} بخبرة ${draft.experience} في بناء منتجات قابلة للتوسع، مع تركيز قوي على ${draft.skills}. يمتلك خبرة عملية في تحويل المتطلبات إلى أنظمة إنتاجية واضحة، وتحسين الأداء، وبناء حلول قابلة للصيانة.`
-  };
+  const focus = draft.careerGoal.trim();
 
-  return summaries[locale];
+  if (locale === "ar") {
+    return `${draft.targetRole} بخبرة ${draft.experience} في بناء منتجات قابلة للتوسع، مع تركيز قوي على ${draft.skills}. ${focus || "يمتلك خبرة عملية في تحويل المتطلبات إلى أنظمة إنتاجية واضحة، وتحسين الأداء، وبناء حلول قابلة للصيانة."}`;
+  }
+
+  return `${draft.targetRole} with ${draft.experience} of experience building scalable products across ${draft.skills}. ${focus || "Strong record of turning product requirements into production-ready systems, improving performance, and creating maintainable solutions."}`;
 }
+
 
 export function getInitials(fullName: string) {
   const names = fullName.trim().split(/\s+/).filter(Boolean);

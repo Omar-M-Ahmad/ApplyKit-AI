@@ -110,6 +110,37 @@ html[dir="rtl"] body {
   background: var(--primary);
 }
 
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--primary) 68%, var(--muted)) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: color-mix(in oklab, var(--background) 86%, var(--muted));
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb {
+  min-height: 40px;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--primary) 88%, white), color-mix(in oklab, var(--primary) 72%, var(--foreground)));
+  border: 2px solid var(--background);
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--primary);
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+
 .focus-ring {
   outline: 2px solid transparent;
   outline-offset: 2px;
@@ -168,9 +199,17 @@ html[dir="rtl"] body {
 }
 
 .studio-tabs-scroll {
-  scrollbar-width: none;
+  scrollbar-gutter: stable;
 }
 
 .studio-tabs-scroll::-webkit-scrollbar {
-  display: none;
+  height: 6px;
+}
+
+.studio-tabs-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.studio-tabs-scroll::-webkit-scrollbar-thumb {
+  border-width: 1px;
 }

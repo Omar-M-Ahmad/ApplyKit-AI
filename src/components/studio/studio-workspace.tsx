@@ -65,7 +65,7 @@ import {
   normalizeResumeVersions,
   RESUME_VERSIONS_STORAGE_KEY
 } from "@/lib/resume";
-import type { AiChatResponse, ApplicationMetadata, ChatMessage, OutputTab, ResumeDraft, ResumeVersion } from "@/lib/types";
+import type { AiChatResponse, ApplicationMetadata, ChatMessage, JobMatchAnalysis, OutputTab, ResumeDraft, ResumeVersion } from "@/lib/types";
 import { getTextDirection, pick } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -97,9 +97,13 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [error, setError] = useState("");
   const [saveStatus, setSaveStatus] = useState("");
+  const [jobAnalyses, setJobAnalyses] = useState<Record<string, JobMatchAnalysis>>({});
+  const [isAnalyzingJob, setIsAnalyzingJob] = useState(false);
+  const [jobAnalysisError, setJobAnalysisError] = useState("");
   const [isPending, startTransition] = useTransition();
 
   const activeVersion = useMemo(() => versions.find((version) => version.id === activeVersionId) || versions[0], [activeVersionId, versions]);
+  const jobAnalysis = activeVersionId ? jobAnalyses[activeVersionId] : undefined;
   const draft = activeVersion?.draft || defaultDraft;
   const metadata = activeVersion?.metadata || emptyApplicationMetadata;
   const completed = getCompletedCount(draft);
@@ -239,6 +243,56 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
     setSaveStatus(pick(locale, studioCopy.versions.exported));
   }
 
+  async function analyzeJobMatch() {
+    if (!activeVersion) return;
+
+    setJobAnalysisError("");
+    setIsAnalyzingJob(true);
+
+    try {
+      const response = await fetch("/api/ai/job-match", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          locale,
+          draft,
+          metadata,
+          versionName: activeVersion.name
+        })
+      });
+
+      if (!response.ok) throw new Error("Job match analysis failed");
+      const data = (await response.json()) as JobMatchAnalysis;
+      setJobAnalyses((current) => ({ ...current, [activeVersion.id]: data }));
+    } catch {
+      setJobAnalysisError(t("aiError"));
+    } finally {
+      setIsAnalyzingJob(false);
+    }
+  }
+
+  function createOptimizedVersionFromAnalysis() {
+    if (!activeVersion || !jobAnalysis) return;
+
+    const currentAchievements = draft.achievements.trim();
+    const suggestedBullets = jobAnalysis.suggestedBullets.map((item) => `- ${item}`).join("\n");
+    const optimized = createResumeVersion({
+      name: `${activeVersion.name} ${pick(locale, studioCopy.versions.optimizedSuffix)}`.trim(),
+      draft: {
+        ...draft,
+        achievements: [currentAchievements, suggestedBullets].filter(Boolean).join("\n"),
+        careerGoal: jobAnalysis.tailoredSummary
+      },
+      metadata
+    });
+
+    setVersions((current) => [...current, optimized]);
+    setActiveVersionId(optimized.id);
+    setActiveTab("resume");
+    setSaveStatus(pick(locale, studioCopy.versions.optimizedCreated));
+  }
+
+
   function goToNextQuestion(sectionId: keyof ResumeDraft) {
     const currentIndex = interviewQuestions.findIndex((question) => question.id === sectionId);
     const nextQuestion = interviewQuestions[currentIndex + 1];
@@ -347,6 +401,11 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
           jobMatch={jobMatch}
           missingKeywords={missingKeywords}
           scoreBreakdown={scoreBreakdown}
+          jobAnalysis={jobAnalysis}
+          isAnalyzingJob={isAnalyzingJob}
+          jobAnalysisError={jobAnalysisError}
+          onAnalyzeJobMatch={analyzeJobMatch}
+          onCreateOptimizedVersion={createOptimizedVersionFromAnalysis}
         />
       </div>
     </div>
@@ -612,7 +671,7 @@ function InterviewPanel({ locale, draft, completed, progress, expandedId, setExp
   );
 }
 
-function OutputPanel({ locale, draft, metadata, activeTab, setActiveTab, atsScore, jobMatch, missingKeywords, scoreBreakdown }: {
+function OutputPanel({ locale, draft, metadata, activeTab, setActiveTab, atsScore, jobMatch, missingKeywords, scoreBreakdown, jobAnalysis, isAnalyzingJob, jobAnalysisError, onAnalyzeJobMatch, onCreateOptimizedVersion }: {
   locale: Locale;
   draft: ResumeDraft;
   metadata: ApplicationMetadata;
@@ -622,6 +681,11 @@ function OutputPanel({ locale, draft, metadata, activeTab, setActiveTab, atsScor
   jobMatch: number;
   missingKeywords: string[];
   scoreBreakdown: ReturnType<typeof getResumeScoreBreakdown>;
+  jobAnalysis?: JobMatchAnalysis;
+  isAnalyzingJob: boolean;
+  jobAnalysisError: string;
+  onAnalyzeJobMatch: () => void;
+  onCreateOptimizedVersion: () => void;
 }) {
   const t = useTranslations("Studio");
   const tabs: { id: OutputTab; label: string; icon: LucideIcon }[] = [
@@ -665,7 +729,7 @@ function OutputPanel({ locale, draft, metadata, activeTab, setActiveTab, atsScor
         {activeTab === "resume" && <ResumePreview locale={locale} draft={draft} />}
         {activeTab === "linkedin" && <LinkedInPreview locale={locale} draft={draft} />}
         {activeTab === "cover" && <CoverLetterPreview locale={locale} draft={draft} metadata={metadata} />}
-        {activeTab === "ats" && <ATSReview locale={locale} draft={draft} atsScore={atsScore} jobMatch={jobMatch} missingKeywords={missingKeywords} scoreBreakdown={scoreBreakdown} />}
+        {activeTab === "ats" && <ATSReview locale={locale} draft={draft} atsScore={atsScore} jobMatch={jobMatch} missingKeywords={missingKeywords} scoreBreakdown={scoreBreakdown} jobAnalysis={jobAnalysis} isAnalyzingJob={isAnalyzingJob} jobAnalysisError={jobAnalysisError} onAnalyzeJobMatch={onAnalyzeJobMatch} onCreateOptimizedVersion={onCreateOptimizedVersion} />}
         {activeTab === "kit" && <ApplicationKitPreview locale={locale} draft={draft} metadata={metadata} atsScore={atsScore} jobMatch={jobMatch} missingKeywords={missingKeywords} />}
       </div>
       <div className="border-t border-border px-5 py-3 text-xs text-muted-foreground no-print">
@@ -857,13 +921,18 @@ function KitBlock({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function ATSReview({ locale, draft, atsScore, jobMatch, missingKeywords, scoreBreakdown }: {
+function ATSReview({ locale, draft, atsScore, jobMatch, missingKeywords, scoreBreakdown, jobAnalysis, isAnalyzingJob, jobAnalysisError, onAnalyzeJobMatch, onCreateOptimizedVersion }: {
   locale: Locale;
   draft: ResumeDraft;
   atsScore: number;
   jobMatch: number;
   missingKeywords: string[];
   scoreBreakdown: ReturnType<typeof getResumeScoreBreakdown>;
+  jobAnalysis?: JobMatchAnalysis;
+  isAnalyzingJob: boolean;
+  jobAnalysisError: string;
+  onAnalyzeJobMatch: () => void;
+  onCreateOptimizedVersion: () => void;
 }) {
   const t = useTranslations("Studio");
   const copy = studioCopy.ats;
@@ -902,6 +971,15 @@ function ATSReview({ locale, draft, atsScore, jobMatch, missingKeywords, scoreBr
           <MetricBar label={pick(locale, copy.contactQuality)} value={scoreBreakdown.contact} />
         </div>
       </Card>
+
+      <JobMatchAnalysisCard
+        locale={locale}
+        analysis={jobAnalysis}
+        isAnalyzing={isAnalyzingJob}
+        error={jobAnalysisError}
+        onAnalyze={onAnalyzeJobMatch}
+        onCreateOptimizedVersion={onCreateOptimizedVersion}
+      />
 
       <Card className="p-6">
         <h3 className="mb-4 text-sm font-semibold">{pick(locale, copy.jobKeywordMap)}</h3>
@@ -990,6 +1068,108 @@ function ATSReview({ locale, draft, atsScore, jobMatch, missingKeywords, scoreBr
     </div>
   );
 }
+
+function JobMatchAnalysisCard({ locale, analysis, isAnalyzing, error, onAnalyze, onCreateOptimizedVersion }: {
+  locale: Locale;
+  analysis?: JobMatchAnalysis;
+  isAnalyzing: boolean;
+  error: string;
+  onAnalyze: () => void;
+  onCreateOptimizedVersion: () => void;
+}) {
+  const copy = studioCopy.ats;
+
+  return (
+    <Card className="border-primary/20 bg-primary/5 p-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h3 className="flex items-center gap-2 text-sm font-semibold"><Target className="h-4 w-4 text-primary" /> {pick(locale, copy.aiJobMatchTitle)}</h3>
+          <p className="mt-2 text-xs leading-5 text-muted-foreground">{pick(locale, copy.aiJobMatchDescription)}</p>
+        </div>
+        <Button type="button" size="sm" onClick={onAnalyze} disabled={isAnalyzing}>
+          <Sparkles className="h-3.5 w-3.5" /> {isAnalyzing ? pick(locale, copy.analyzingJob) : pick(locale, copy.runAiJobMatch)}
+        </Button>
+      </div>
+
+      {error && <p className="mt-3 text-xs text-destructive">{error}</p>}
+
+      {analysis && (
+        <div className="mt-5 space-y-4">
+          <div className="grid gap-3 md:grid-cols-[0.7fr_0.3fr]">
+            <div className="rounded-xl border border-border bg-card p-4">
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <h4 className="text-xs font-semibold">{pick(locale, copy.matchSummary)}</h4>
+                <Badge tone={analysis.source === "gemini" ? "primary" : "muted"}>{analysis.source}</Badge>
+              </div>
+              <p className="text-xs leading-6 text-muted-foreground">{analysis.summary}</p>
+            </div>
+            <div className="rounded-xl border border-border bg-card p-4 text-center">
+              <div className="text-3xl font-bold text-primary">{analysis.matchScore}%</div>
+              <p className="mt-1 text-xs text-muted-foreground">{pick(locale, copy.matchHint)}</p>
+            </div>
+          </div>
+
+          <div className="grid gap-3 lg:grid-cols-2">
+            <RequirementList title={pick(locale, copy.mustHave)} items={analysis.mustHave} evidenceLabel={pick(locale, copy.evidence)} />
+            <RequirementList title={pick(locale, copy.niceToHave)} items={analysis.niceToHave} evidenceLabel={pick(locale, copy.evidence)} />
+          </div>
+
+          <div className="grid gap-3 lg:grid-cols-2">
+            <div className="rounded-xl border border-border bg-card p-4">
+              <h4 className="mb-3 text-xs font-semibold">{pick(locale, copy.gaps)}</h4>
+              <div className="space-y-2">
+                {analysis.gaps.length ? analysis.gaps.map((gap) => (
+                  <div key={`${gap.label}-${gap.severity}`} className="rounded-lg bg-secondary/60 p-3">
+                    <div className="mb-1 flex items-center justify-between gap-3">
+                      <span className="text-xs font-medium">{gap.label}</span>
+                      <Badge tone={gap.severity === "high" ? "warning" : "muted"}>{gap.severity}</Badge>
+                    </div>
+                    <p className="text-xs leading-5 text-muted-foreground">{gap.recommendation}</p>
+                  </div>
+                )) : <Badge tone="success">{pick(locale, copy.noGaps)}</Badge>}
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-border bg-card p-4">
+              <h4 className="mb-3 text-xs font-semibold">{pick(locale, copy.suggestedBullets)}</h4>
+              <ul className="space-y-2 text-xs leading-5 text-muted-foreground">
+                {analysis.suggestedBullets.map((bullet) => <li key={bullet}>• {bullet}</li>)}
+              </ul>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-border bg-card p-4">
+            <h4 className="mb-2 text-xs font-semibold">{pick(locale, copy.tailoredSummary)}</h4>
+            <p className="text-xs leading-6 text-muted-foreground">{analysis.tailoredSummary}</p>
+            <Button type="button" size="sm" className="mt-4" onClick={onCreateOptimizedVersion}>
+              <Copy className="h-3.5 w-3.5" /> {pick(locale, copy.createOptimizedVersion)}
+            </Button>
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function RequirementList({ title, items, evidenceLabel }: { title: string; items: JobMatchAnalysis["mustHave"]; evidenceLabel: string }) {
+  return (
+    <div className="rounded-xl border border-border bg-card p-4">
+      <h4 className="mb-3 text-xs font-semibold">{title}</h4>
+      <div className="space-y-2">
+        {items.map((item) => (
+          <div key={`${item.priority}-${item.label}`} className="rounded-lg bg-secondary/60 p-3">
+            <div className="mb-1 flex items-center justify-between gap-3">
+              <span className="text-xs font-medium">{item.label}</span>
+              <Badge tone={item.present ? "success" : "warning"}>{item.present ? "✓" : "!"}</Badge>
+            </div>
+            <p className="text-[11px] leading-5 text-muted-foreground"><span className="font-medium text-foreground">{evidenceLabel}:</span> {item.evidence}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 
 function ScoreCard({ label, value, hint, tone = "success" }: { label: string; value: string; hint: string; tone?: "success" | "warning" }) {
   return <Card className="p-5 text-center"><div className={cn("mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full border-4", tone === "success" ? "border-success text-success" : "border-warning text-warning")}><span className="text-xl font-bold">{value}</span></div><h4 className="text-xs font-semibold">{label}</h4><p className="mt-1 text-[10px] text-muted-foreground">{hint}</p></Card>;
