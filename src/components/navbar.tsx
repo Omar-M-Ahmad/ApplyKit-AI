@@ -5,6 +5,7 @@ import { Link } from "@/i18n/routing";
 import { AppLogo } from "./app-logo";
 import { LanguageSwitch } from "./language-switch";
 import { ThemeToggle } from "./theme-toggle";
+import { AuthStatus } from "./auth/auth-status";
 
 const navItems = [
   { href: "/", key: "home" },
@@ -40,6 +41,7 @@ export async function Navbar({ locale }: { locale: Locale }) {
         <div className="flex items-center gap-2">
           <LanguageSwitch label={t("language")} />
           <ThemeToggle label={t("theme")} />
+          <AuthStatus locale={locale} />
           <Link
             href="/studio"
             locale={locale}

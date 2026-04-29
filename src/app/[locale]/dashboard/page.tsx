@@ -2,8 +2,8 @@
  * Dashboard Page
  *
  * Purpose:
- * - Gives users a simple place to review locally saved resume versions and application kits.
- * - Prepares the product UX for future Auth + Database persistence without introducing backend complexity yet.
+ * - Gives users a simple place to review saved resume versions and application kits.
+ * - Loads account-backed database data when the user is signed in and falls back to localStorage otherwise.
  */
 import { ApplicationsDashboard } from "@/components/dashboard/applications-dashboard";
 import type { Locale } from "@/i18n/routing";

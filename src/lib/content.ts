@@ -154,7 +154,7 @@ export const faqItems = [
   },
   {
     q: { en: "Is my information private?", ar: "هل معلوماتي خاصة؟" },
-    a: { en: "The current starter saves drafts locally in the browser. If you add accounts later, connect a proper database and privacy policy.", ar: "النسخة الحالية تحفظ المسودات محليًا في المتصفح. عند إضافة الحسابات لاحقًا يجب ربط قاعدة بيانات وسياسة خصوصية واضحة." }
+    a: { en: "Drafts are saved locally by default and can sync to the account database when authentication is configured. Review all privacy wording before production launch.", ar: "يتم حفظ المسودات محليًا افتراضيًا، ويمكن مزامنتها مع قاعدة بيانات الحساب عند إعداد المصادقة. راجع نصوص الخصوصية قبل الإطلاق الإنتاجي." }
   }
 ];
 
@@ -261,8 +261,8 @@ export const legalCopy = {
     eyebrow: { en: "Privacy guide", ar: "دليل الخصوصية" },
     title: { en: "Privacy", ar: "الخصوصية" },
     paragraphs: [
-      { en: "This starter saves drafts locally in the user's browser and does not add an accounts database yet.", ar: "النسخة الحالية تحفظ المسودات محليًا داخل متصفح المستخدم ولا تضيف قاعدة بيانات للحسابات بعد." },
-      { en: "When turning it into a production product, add a clear privacy policy, suitable encryption, access controls, and data deletion on request.", ar: "عند تحويله إلى منتج إنتاجي، أضف سياسة خصوصية واضحة، تشفيرًا مناسبًا، صلاحيات وصول، وحذف بيانات عند الطلب." }
+      { en: "This starter supports browser-local drafts and optional account-based database persistence when DATABASE_URL is configured.", ar: "النسخة الحالية تدعم الحفظ المحلي داخل المتصفح، وتدعم الحفظ داخل الحساب عند إعداد DATABASE_URL." },
+      { en: "Before production launch, review the privacy policy, strengthen access controls, and add user-facing data deletion flows.", ar: "قبل الإطلاق الإنتاجي، راجع سياسة الخصوصية، قوّي صلاحيات الوصول، وأضف مسارات حذف بيانات واضحة للمستخدم." }
     ]
   },
   terms: {
@@ -295,6 +295,10 @@ export const studioCopy = {
     duplicateVersion: { en: "Duplicate", ar: "تكرار" },
     deleteVersion: { en: "Delete", ar: "حذف" },
     saved: { en: "All versions saved locally.", ar: "تم حفظ كل النسخ محليًا." },
+    savedToAccount: { en: "Synced to your account.", ar: "تمت المزامنة مع حسابك." },
+    savedLocallySyncFailed: { en: "Saved locally. Account sync failed.", ar: "تم الحفظ محليًا. فشلت مزامنة الحساب." },
+    localOnly: { en: "Local only", ar: "حفظ محلي فقط" },
+    syncing: { en: "Syncing...", ar: "جاري المزامنة..." },
     exported: { en: "Application kit exported as a text file.", ar: "تم تصدير حزمة التقديم كملف نصي." },
     exportKit: { en: "Export kit", ar: "تصدير الحزمة" },
     optimizedSuffix: { en: "optimized", ar: "محسّنة" },

@@ -21,6 +21,12 @@ import {
 import type { ResumeVersion } from "@/lib/types";
 import { pick } from "@/lib/types";
 
+interface AuthUser {
+  id: string;
+  name: string;
+  email: string;
+}
+
 const copy = {
   eyebrow: { en: "Application dashboard", ar: "لوحة ملفات التقديم" },
   title: { en: "Manage every resume version from one simple place.", ar: "أدر كل نسخ السيرة الذاتية من مكان واحد بسيط." },
@@ -34,6 +40,7 @@ const copy = {
     ar: "افتح الاستوديو، أجب على أسئلة المقابلة، ثم احفظ أول نسخة من السيرة."
   },
   openStudio: { en: "Open Studio", ar: "افتح الاستوديو" },
+  signIn: { en: "Sign in to sync", ar: "سجل الدخول للمزامنة" },
   continueEditing: { en: "Continue editing", ar: "متابعة التعديل" },
   exportKit: { en: "Export kit", ar: "تصدير الحزمة" },
   versions: { en: "Saved versions", ar: "النسخ المحفوظة" },
@@ -45,21 +52,61 @@ const copy = {
   updated: { en: "Updated", ar: "آخر تعديل" },
   noCompany: { en: "No company set", ar: "لا توجد شركة محددة" },
   notSet: { en: "Not set", ar: "غير محدد" },
-  savedLocally: { en: "Saved locally in this browser", ar: "محفوظ محليًا داخل هذا المتصفح" }
+  savedLocally: { en: "Saved locally", ar: "محفوظ محليًا" },
+  savedToAccount: { en: "Saved to account", ar: "محفوظ في الحساب" },
+  syncHint: {
+    en: "Sign in to move from browser-only storage to database-backed persistence.",
+    ar: "سجل الدخول للانتقال من الحفظ داخل المتصفح إلى حفظ مدعوم بقاعدة البيانات."
+  },
+  cloudReady: { en: "Database sync active", ar: "مزامنة قاعدة البيانات مفعلة" }
 };
 
 export function ApplicationsDashboard({ locale }: { locale: Locale }) {
   const [versions, setVersions] = useState<ResumeVersion[]>([]);
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [source, setSource] = useState<"local" | "account">("local");
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const storedVersions = window.localStorage.getItem(RESUME_VERSIONS_STORAGE_KEY);
-    if (!storedVersions) return;
+    let mounted = true;
 
-    try {
-      setVersions(normalizeResumeVersions(JSON.parse(storedVersions)));
-    } catch {
-      setVersions([]);
+    async function loadDashboard() {
+      const localVersions = readLocalVersions();
+
+      try {
+        const authResponse = await fetch("/api/auth/me");
+        const authData = await authResponse.json().catch(() => ({}));
+        const currentUser = authData.user as AuthUser | undefined;
+
+        if (!mounted) return;
+
+        if (currentUser) {
+          setUser(currentUser);
+          const versionsResponse = await fetch("/api/resume-versions");
+          const versionsData = await versionsResponse.json().catch(() => ({}));
+          const accountVersions = normalizeResumeVersions(versionsData.versions || []);
+          setVersions(accountVersions.length ? accountVersions : localVersions);
+          setSource("account");
+          return;
+        }
+      } catch {
+        // Local storage remains the safe fallback when the DB is not configured.
+      } finally {
+        if (mounted) setIsLoading(false);
+      }
+
+      if (mounted) {
+        setVersions(localVersions);
+        setSource("local");
+        setIsLoading(false);
+      }
     }
+
+    loadDashboard();
+
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   const stats = useMemo(() => {
@@ -75,7 +122,7 @@ export function ApplicationsDashboard({ locale }: { locale: Locale }) {
     window.localStorage.setItem(ACTIVE_RESUME_VERSION_STORAGE_KEY, versionId);
   }
 
-  function exportKit(version: ResumeVersion) {
+  async function exportKit(version: ResumeVersion) {
     const atsScore = getAtsScore(version.draft);
     const jobMatch = getJobMatch(version.draft);
     const missingKeywords = getMissingKeywords(version.draft);
@@ -96,6 +143,14 @@ export function ApplicationsDashboard({ locale }: { locale: Locale }) {
     link.click();
     link.remove();
     window.URL.revokeObjectURL(url);
+
+    if (user) {
+      await fetch("/api/application-kits", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ versionId: version.id, title: version.name, content: kitText, snapshot: version })
+      }).catch(() => null);
+    }
   }
 
   return (
@@ -105,9 +160,14 @@ export function ApplicationsDashboard({ locale }: { locale: Locale }) {
           <Badge tone="primary">{pick(locale, copy.eyebrow)}</Badge>
           <h1 className="mt-4 max-w-3xl text-3xl font-extrabold tracking-tight sm:text-4xl">{pick(locale, copy.title)}</h1>
           <p className="mt-3 max-w-2xl text-base leading-7 text-muted-foreground">{pick(locale, copy.subtitle)}</p>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <Badge tone={source === "account" ? "success" : "muted"}>{source === "account" ? pick(locale, copy.cloudReady) : pick(locale, copy.savedLocally)}</Badge>
+            {!user && <Link href="/auth" locale={locale} className="text-xs font-semibold text-primary hover:underline">{pick(locale, copy.signIn)}</Link>}
+          </div>
+          {!user && <p className="mt-2 max-w-xl text-xs leading-5 text-muted-foreground">{pick(locale, copy.syncHint)}</p>}
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
-          <MetricCard label={pick(locale, copy.versions)} value={versions.length.toString()} icon={FileText} />
+          <MetricCard label={pick(locale, copy.versions)} value={isLoading ? "—" : versions.length.toString()} icon={FileText} />
           <MetricCard label={pick(locale, copy.averageAts)} value={`${stats.averageAts}/100`} icon={Sparkles} />
           <MetricCard label={pick(locale, copy.bestMatch)} value={`${stats.bestMatch}%`} icon={Target} />
         </div>
@@ -125,7 +185,7 @@ export function ApplicationsDashboard({ locale }: { locale: Locale }) {
       ) : (
         <div className="mt-8 grid gap-4 lg:grid-cols-2">
           {versions.map((version) => (
-            <ApplicationCard key={version.id} locale={locale} version={version} onOpen={openVersion} onExport={exportKit} />
+            <ApplicationCard key={version.id} locale={locale} version={version} source={source} onOpen={openVersion} onExport={exportKit} />
           ))}
         </div>
       )}
@@ -145,9 +205,10 @@ function MetricCard({ label, value, icon: Icon }: { label: string; value: string
   );
 }
 
-function ApplicationCard({ locale, version, onOpen, onExport }: {
+function ApplicationCard({ locale, version, source, onOpen, onExport }: {
   locale: Locale;
   version: ResumeVersion;
+  source: "local" | "account";
   onOpen: (versionId: string) => void;
   onExport: (version: ResumeVersion) => void;
 }) {
@@ -162,7 +223,7 @@ function ApplicationCard({ locale, version, onOpen, onExport }: {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-lg font-bold">{version.name}</h2>
-            <Badge tone="success">{pick(locale, copy.savedLocally)}</Badge>
+            <Badge tone={source === "account" ? "success" : "muted"}>{source === "account" ? pick(locale, copy.savedToAccount) : pick(locale, copy.savedLocally)}</Badge>
           </div>
           <p className="mt-1 text-sm font-medium text-primary">{version.draft.targetRole || pick(locale, copy.notSet)}</p>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -209,6 +270,17 @@ function ApplicationCard({ locale, version, onOpen, onExport }: {
   );
 }
 
+function readLocalVersions() {
+  const storedVersions = window.localStorage.getItem(RESUME_VERSIONS_STORAGE_KEY);
+  if (!storedVersions) return [];
+
+  try {
+    return normalizeResumeVersions(JSON.parse(storedVersions));
+  } catch {
+    return [];
+  }
+}
+
 function formatDate(value: string, locale: Locale) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
@@ -216,5 +288,6 @@ function formatDate(value: string, locale: Locale) {
 }
 
 function sanitizeFileName(value: string) {
-  return value.replace(/[^a-z0-9\u0600-\u06FF-]+/gi, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "applykit";
+  const clean = value.trim().replace(/[^a-z0-9\u0600-\u06FF-_]+/gi, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").toLowerCase();
+  return clean || "applykit";
 }

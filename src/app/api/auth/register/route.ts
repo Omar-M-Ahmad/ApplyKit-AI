@@ -1,0 +1,47 @@
+import { NextResponse } from "next/server";
+import { attachSessionCookie, createId, createSession, normalizeEmail, publicUser, serializeAuthUser } from "@/lib/server/auth";
+import { getSql } from "@/lib/server/db";
+import { validationError, serverError } from "@/lib/server/http";
+import { hashPassword } from "@/lib/server/password";
+import { ensureDatabaseSchema } from "@/lib/server/schema";
+
+interface RegisterBody {
+  name?: string;
+  email?: string;
+  password?: string;
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = (await request.json()) as RegisterBody;
+    const name = body.name?.trim() || "ApplyKit User";
+    const email = normalizeEmail(body.email || "");
+    const password = body.password || "";
+
+    if (!email || !email.includes("@")) return validationError("Enter a valid email address.");
+    if (password.length < 8) return validationError("Password must be at least 8 characters.");
+
+    await ensureDatabaseSchema();
+
+    const sql = getSql();
+    const existing = (await sql`select id from auth_users where email = ${email} limit 1`) as { id: string }[];
+    if (existing.length) return validationError("An account with this email already exists.", 409);
+
+    const id = createId();
+    const passwordHash = hashPassword(password);
+
+    const rows = (await sql`
+      insert into auth_users (id, name, email, password_hash)
+      values (${id}, ${name}, ${email}, ${passwordHash})
+      returning id, name, email, created_at
+    `) as { id: string; name: string; email: string; created_at: string }[];
+
+    const user = serializeAuthUser(rows[0]);
+    const token = await createSession(user.id);
+    const response = NextResponse.json({ user: publicUser(user) });
+    attachSessionCookie(response, token);
+    return response;
+  } catch (error) {
+    return serverError(error);
+  }
+}

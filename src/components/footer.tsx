@@ -14,6 +14,7 @@ export async function Footer({ locale }: { locale: Locale }) {
     { href: "/dashboard", label: nav("dashboard") },
     { href: "/pricing", label: nav("pricing") },
     { href: "/results", label: nav("results") },
+    { href: "/auth", label: nav("account") },
     { href: "/privacy", label: t("privacy") },
     { href: "/terms", label: t("terms") }
   ];

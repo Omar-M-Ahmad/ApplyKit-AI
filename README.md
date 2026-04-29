@@ -28,6 +28,8 @@ The product helps users create a stronger:
 | `/en` / `/ar`                     | Landing page                      |
 | `/en/studio` / `/ar/studio`       | AI CV workspace                   |
 | `/en/templates` / `/ar/templates` | Resume templates                  |
+| `/en/dashboard` / `/ar/dashboard` | Saved application dashboard       |
+| `/en/auth` / `/ar/auth`           | Account sign in / registration    |
 | `/en/results` / `/ar/results`     | Customer results and testimonials |
 | `/en/faq` / `/ar/faq`             | FAQ                               |
 | `/en/privacy` / `/ar/privacy`     | Privacy page                      |
@@ -80,7 +82,7 @@ pnpm build
 - Code comments are written in English.
 - Arabic uses RTL layout and Tajawal font.
 - English uses LTR layout and Inter font.
-- Draft saving currently uses browser `localStorage`.
+- Draft saving uses browser `localStorage` by default and syncs to PostgreSQL when the user is signed in and `DATABASE_URL` is configured.
 - Export PDF uses the browser print flow for a clean first production-ready starter.
 
 ## Phase 2 product improvements
@@ -212,6 +214,37 @@ Added:
 Recommended checks:
 
 ```bash
+pnpm typecheck
+pnpm build
+```
+
+## Phase 5B — Auth & Database Persistence
+
+This phase adds the account and persistence foundation while keeping local saving as a safe fallback.
+
+Added:
+
+- Account page at `/en/auth` and `/ar/auth`.
+- Email/password registration and login API routes.
+- Secure HTTP-only session cookie backed by `auth_sessions`.
+- PostgreSQL persistence using `@neondatabase/serverless`.
+- Database tables for users, sessions, resume versions, and exported application kits.
+- Studio save now syncs all resume versions to the database when signed in.
+- Dashboard loads database-backed versions for signed-in users and falls back to localStorage otherwise.
+- Exported application kits are saved to the database when the user is signed in.
+- Manual schema file at `db/schema.sql`.
+
+Environment variables:
+
+```env
+DATABASE_URL="postgres://..."
+AUTH_SECRET="a-long-random-secret"
+```
+
+Recommended checks:
+
+```bash
+pnpm install
 pnpm typecheck
 pnpm build
 ```

@@ -13,7 +13,9 @@
     "start": "Start Building",
     "language": "AR",
     "theme": "Toggle theme",
-    "pricing": "Pricing"
+    "pricing": "Pricing",
+    "account": "Account",
+    "signIn": "Sign in"
   },
   "Common": {
     "pageDocumentation": "Quick guide",

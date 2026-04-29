@@ -73,6 +73,12 @@ import type { AiChatResponse, ApplicationMetadata, ChatMessage, JobMatchAnalysis
 import { getTextDirection, pick } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
+interface AuthUser {
+  id: string;
+  name: string;
+  email: string;
+}
+
 const iconMap = {
   user: User,
   briefcase: Briefcase,
@@ -104,6 +110,9 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
   const [jobAnalyses, setJobAnalyses] = useState<Record<string, JobMatchAnalysis>>({});
   const [isAnalyzingJob, setIsAnalyzingJob] = useState(false);
   const [jobAnalysisError, setJobAnalysisError] = useState("");
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [cloudStatus, setCloudStatus] = useState<"local" | "account">("local");
+  const [isCloudSaving, setIsCloudSaving] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const activeVersion = useMemo(() => versions.find((version) => version.id === activeVersionId) || versions[0], [activeVersionId, versions]);
@@ -156,6 +165,43 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
     const initial = createResumeVersion({ name: pick(locale, studioCopy.versions.defaultName), metadata: { selectedTemplateId: storedTemplateId } });
     setVersions([initial]);
     setActiveVersionId(initial.id);
+  }, [locale]);
+
+  useEffect(() => {
+    let mounted = true;
+
+    async function loadAccountVersions() {
+      try {
+        const authResponse = await fetch("/api/auth/me");
+        const authData = await authResponse.json().catch(() => ({}));
+        const user = authData.user as AuthUser | undefined;
+
+        if (!mounted || !user) return;
+
+        setAuthUser(user);
+        setCloudStatus("account");
+
+        const versionsResponse = await fetch("/api/resume-versions");
+        if (!versionsResponse.ok) return;
+
+        const versionsData = await versionsResponse.json().catch(() => ({}));
+        const accountVersions = normalizeResumeVersions(versionsData.versions || [], pick(locale, studioCopy.versions.defaultName));
+        if (!mounted || !accountVersions.length) return;
+
+        const storedActiveVersionId = window.localStorage.getItem(ACTIVE_RESUME_VERSION_STORAGE_KEY);
+        const activeFromAccount = accountVersions.find((version) => version.id === storedActiveVersionId);
+        setVersions(accountVersions);
+        setActiveVersionId(activeFromAccount?.id || accountVersions[0].id);
+      } catch {
+        // Keep local-only mode when auth or the database is not configured.
+      }
+    }
+
+    loadAccountVersions();
+
+    return () => {
+      mounted = false;
+    };
   }, [locale]);
 
   useEffect(() => {
@@ -223,7 +269,7 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
     setSaveStatus("");
   }
 
-  function saveDraft() {
+  async function saveDraft() {
     const normalizedVersions = versions.map((version) => ({
       ...version,
       name: version.name.trim() || pick(locale, studioCopy.versions.defaultName),
@@ -235,14 +281,41 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
     window.localStorage.setItem(LEGACY_DRAFT_STORAGE_KEY, JSON.stringify(draft));
     window.localStorage.setItem(SELECTED_TEMPLATE_STORAGE_KEY, metadata.selectedTemplateId);
     window.localStorage.setItem(ACTIVE_RESUME_VERSION_STORAGE_KEY, activeVersionId);
-    setSaveStatus(pick(locale, studioCopy.versions.saved));
+
+    if (!authUser) {
+      setCloudStatus("local");
+      setSaveStatus(pick(locale, studioCopy.versions.saved));
+      return;
+    }
+
+    setIsCloudSaving(true);
+    try {
+      const response = await fetch("/api/resume-versions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ versions: normalizedVersions })
+      });
+
+      if (!response.ok) throw new Error("Cloud sync failed");
+
+      const data = await response.json().catch(() => ({}));
+      const syncedVersions = normalizeResumeVersions(data.versions || normalizedVersions, pick(locale, studioCopy.versions.defaultName));
+      setVersions(syncedVersions);
+      setCloudStatus("account");
+      setSaveStatus(pick(locale, studioCopy.versions.savedToAccount));
+    } catch {
+      setCloudStatus("local");
+      setSaveStatus(pick(locale, studioCopy.versions.savedLocallySyncFailed));
+    } finally {
+      setIsCloudSaving(false);
+    }
   }
 
   function printPage() {
     window.print();
   }
 
-  function exportApplicationKit() {
+  async function exportApplicationKit() {
     const kitText = buildApplicationKitText({
       draft,
       metadata,
@@ -260,6 +333,15 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
     link.click();
     link.remove();
     window.URL.revokeObjectURL(url);
+
+    if (authUser && activeVersion) {
+      await fetch("/api/application-kits", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ versionId: activeVersion.id, title: activeVersion.name, content: kitText, snapshot: activeVersion })
+      }).catch(() => null);
+    }
+
     setSaveStatus(pick(locale, studioCopy.versions.exported));
   }
 
@@ -375,6 +457,8 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
         printLabel={common("print")}
         exportLabel={common("exportPdf")}
         exportKitLabel={pick(locale, studioCopy.versions.exportKit)}
+        cloudLabel={cloudStatus === "account" ? pick(locale, studioCopy.versions.savedToAccount) : pick(locale, studioCopy.versions.localOnly)}
+        isCloudSaving={isCloudSaving}
       />
 
       <VersionManager
@@ -432,7 +516,7 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
   );
 }
 
-function TopWorkspaceBar({ locale, progress, atsScore, jobMatch, missingCount, onSave, onPrint, onExportKit, saveLabel, printLabel, exportLabel, exportKitLabel }: {
+function TopWorkspaceBar({ locale, progress, atsScore, jobMatch, missingCount, onSave, onPrint, onExportKit, saveLabel, printLabel, exportLabel, exportKitLabel, cloudLabel, isCloudSaving }: {
   locale: Locale;
   progress: number;
   atsScore: number;
@@ -445,6 +529,8 @@ function TopWorkspaceBar({ locale, progress, atsScore, jobMatch, missingCount, o
   printLabel: string;
   exportLabel: string;
   exportKitLabel: string;
+  cloudLabel: string;
+  isCloudSaving: boolean;
 }) {
   const t = useTranslations("Studio");
   const steps = [t("stepInterview"), t("stepOptimize"), t("stepFinalize")];
@@ -463,6 +549,7 @@ function TopWorkspaceBar({ locale, progress, atsScore, jobMatch, missingCount, o
         <Badge tone="success">{t("atsScore")}: {atsScore}</Badge>
         <Badge tone="primary">{t("jobMatch")}: {jobMatch}%</Badge>
         <Badge tone={missingCount ? "warning" : "success"}>{t("missingKeywords")}: {missingCount}</Badge>
+        <Badge tone={isCloudSaving ? "warning" : "muted"}>{isCloudSaving ? pick(locale, studioCopy.versions.syncing) : cloudLabel}</Badge>
         <Button type="button" variant="secondary" size="sm" onClick={onSave}><Save className="h-3.5 w-3.5" /> {saveLabel}</Button>
         <Button type="button" variant="secondary" size="sm" onClick={onPrint}><Printer className="h-3.5 w-3.5" /> {printLabel}</Button>
         <Button type="button" size="sm" onClick={onPrint}><Download className="h-3.5 w-3.5" /> {exportLabel}</Button>

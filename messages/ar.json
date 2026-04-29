@@ -13,7 +13,9 @@
     "start": "ابدأ الآن",
     "language": "EN",
     "theme": "تبديل المظهر",
-    "pricing": "الأسعار"
+    "pricing": "الأسعار",
+    "account": "الحساب",
+    "signIn": "تسجيل الدخول"
   },
   "Common": {
     "pageDocumentation": "دليل سريع",
