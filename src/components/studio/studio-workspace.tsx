@@ -37,8 +37,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { ResumeTemplatePreview } from "@/components/templates/resume-template-preview";
 import type { Locale } from "@/i18n/routing";
-import { interviewQuestions, studioCopy } from "@/lib/content";
+import { interviewQuestions, studioCopy, templates } from "@/lib/content";
 import {
   buildApplicationKitText,
   buildBeforeAfterSuggestions,
@@ -63,9 +64,11 @@ import {
   LEGACY_DRAFT_STORAGE_KEY,
   normalizeResumeDraft,
   normalizeResumeVersions,
-  RESUME_VERSIONS_STORAGE_KEY
+  RESUME_VERSIONS_STORAGE_KEY,
+  SELECTED_TEMPLATE_STORAGE_KEY,
+  normalizeTemplateId
 } from "@/lib/resume";
-import type { AiChatResponse, ApplicationMetadata, ChatMessage, JobMatchAnalysis, OutputTab, ResumeDraft, ResumeVersion } from "@/lib/types";
+import type { AiChatResponse, ApplicationMetadata, ChatMessage, JobMatchAnalysis, OutputTab, ResumeDraft, ResumeTemplateId, ResumeVersion } from "@/lib/types";
 import { getTextDirection, pick } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -118,11 +121,12 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
   useEffect(() => {
     const storedVersions = window.localStorage.getItem(RESUME_VERSIONS_STORAGE_KEY);
     const legacyDraft = window.localStorage.getItem(LEGACY_DRAFT_STORAGE_KEY);
+    const storedTemplateId = normalizeTemplateId(window.localStorage.getItem(SELECTED_TEMPLATE_STORAGE_KEY));
 
     if (storedVersions) {
       try {
         const parsedVersions = normalizeResumeVersions(JSON.parse(storedVersions), pick(locale, studioCopy.versions.defaultName));
-        setVersions(parsedVersions);
+        setVersions(parsedVersions.map((version) => ({ ...version, metadata: { ...version.metadata, selectedTemplateId: version.metadata.selectedTemplateId || storedTemplateId } })));
         setActiveVersionId(parsedVersions[0].id);
         return;
       } catch {
@@ -134,7 +138,8 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
       try {
         const migrated = createResumeVersion({
           name: pick(locale, studioCopy.versions.defaultName),
-          draft: normalizeResumeDraft(JSON.parse(legacyDraft))
+          draft: normalizeResumeDraft(JSON.parse(legacyDraft)),
+          metadata: { selectedTemplateId: storedTemplateId }
         });
         setVersions([migrated]);
         setActiveVersionId(migrated.id);
@@ -144,7 +149,7 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
       }
     }
 
-    const initial = createResumeVersion({ name: pick(locale, studioCopy.versions.defaultName) });
+    const initial = createResumeVersion({ name: pick(locale, studioCopy.versions.defaultName), metadata: { selectedTemplateId: storedTemplateId } });
     setVersions([initial]);
     setActiveVersionId(initial.id);
   }, [locale]);
@@ -156,7 +161,7 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
     }));
   }
 
-  function updateMetadata(field: keyof ApplicationMetadata, value: string) {
+  function updateMetadata<T extends keyof ApplicationMetadata>(field: T, value: ApplicationMetadata[T]) {
     updateActiveVersion((version) => ({
       ...version,
       metadata: { ...version.metadata, [field]: value }
@@ -176,7 +181,10 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
   }
 
   function createNewVersion() {
-    const version = createResumeVersion({ name: `${pick(locale, studioCopy.versions.defaultName)} ${versions.length + 1}` });
+    const version = createResumeVersion({
+      name: `${pick(locale, studioCopy.versions.defaultName)} ${versions.length + 1}`,
+      metadata: { selectedTemplateId: metadata.selectedTemplateId }
+    });
     setVersions((current) => [...current, version]);
     setActiveVersionId(version.id);
     setMessages([]);
@@ -210,11 +218,12 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
       ...version,
       name: version.name.trim() || pick(locale, studioCopy.versions.defaultName),
       draft: normalizeResumeDraft(version.draft),
-      metadata: { ...emptyApplicationMetadata, ...version.metadata }
+      metadata: { ...emptyApplicationMetadata, ...version.metadata, selectedTemplateId: normalizeTemplateId(version.metadata.selectedTemplateId) }
     }));
 
     window.localStorage.setItem(RESUME_VERSIONS_STORAGE_KEY, JSON.stringify(normalizedVersions));
     window.localStorage.setItem(LEGACY_DRAFT_STORAGE_KEY, JSON.stringify(draft));
+    window.localStorage.setItem(SELECTED_TEMPLATE_STORAGE_KEY, metadata.selectedTemplateId);
     setSaveStatus(pick(locale, studioCopy.versions.saved));
   }
 
@@ -472,7 +481,7 @@ function VersionManager({
   activeVersionId: string;
   setActiveVersionId: (id: string) => void;
   updateVersionName: (value: string) => void;
-  updateMetadata: (field: keyof ApplicationMetadata, value: string) => void;
+  updateMetadata: <T extends keyof ApplicationMetadata>(field: T, value: ApplicationMetadata[T]) => void;
   createNewVersion: () => void;
   duplicateActiveVersion: () => void;
   deleteActiveVersion: () => void;
@@ -534,6 +543,19 @@ function VersionManager({
               className="focus-ring mt-1 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
             />
           </label>
+          <label className="text-xs text-muted-foreground md:col-span-2">
+            {pick(locale, studioCopy.templates.selectedTemplate)}
+            <select
+              value={metadata.selectedTemplateId}
+              onChange={(event) => updateMetadata("selectedTemplateId", normalizeTemplateId(event.target.value))}
+              className="focus-ring mt-1 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+            >
+              {templates.map((template) => (
+                <option key={template.id} value={template.id}>{pick(locale, template.name)}</option>
+              ))}
+            </select>
+          </label>
+
           <label className="text-xs text-muted-foreground md:col-span-2">
             {pick(locale, copy.privateNotes)}
             <textarea
@@ -698,15 +720,18 @@ function OutputPanel({ locale, draft, metadata, activeTab, setActiveTab, atsScor
 
   return (
     <Card className="flex max-h-[calc(100vh-245px)] min-h-180 flex-col overflow-hidden">
-      <div className="grid grid-cols-1 gap-3 border-b border-border p-4 xl:grid-cols-[0.34fr_0.66fr] xl:items-center">
-        <div className="grid grid-cols-1 space-y-2">
-          <h2 className="text-base font-semibold">{t("livePreview")}</h2>
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Circle className="h-2 w-2 fill-success text-success" />
-            <span>{t("autoUpdated")}</span>
+      <div className="space-y-4 border-b border-border p-4">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-base font-semibold">{t("livePreview")}</h2>
+            <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Circle className="h-2 w-2 fill-success text-success" />
+              <span>{t("autoUpdated")}</span>
+            </div>
           </div>
+          <Badge tone="primary">{templates.find((template) => template.id === metadata.selectedTemplateId)?.name[locale] || metadata.selectedTemplateId}</Badge>
         </div>
-        <div className="studio-tabs-scroll flex max-w-full gap-1 overflow-x-auto rounded-lg bg-secondary p-1" role="tablist" aria-label={t("livePreview")}>
+        <div className="grid grid-cols-2 gap-2 rounded-2xl bg-secondary p-1.5 sm:grid-cols-3 xl:grid-cols-5" role="tablist" aria-label={t("livePreview")}>
           {tabs.map((tab) => (
             <button
               key={tab.id}
@@ -715,18 +740,18 @@ function OutputPanel({ locale, draft, metadata, activeTab, setActiveTab, atsScor
               aria-selected={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={cn(
-                "focus-ring flex h-9 min-w-max shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 text-xs font-medium transition sm:min-w-24",
-                activeTab === tab.id ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                "focus-ring flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-2 text-[11px] font-medium leading-tight transition sm:text-xs",
+                activeTab === tab.id ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-card hover:text-foreground"
               )}
             >
               <tab.icon className="h-3.5 w-3.5 shrink-0" />
-              <span className="whitespace-nowrap">{tab.label}</span>
+              <span className="truncate">{tab.label}</span>
             </button>
           ))}
         </div>
       </div>
       <div className="flex-1 overflow-y-auto p-5">
-        {activeTab === "resume" && <ResumePreview locale={locale} draft={draft} />}
+        {activeTab === "resume" && <ResumePreview locale={locale} draft={draft} templateId={metadata.selectedTemplateId} />}
         {activeTab === "linkedin" && <LinkedInPreview locale={locale} draft={draft} />}
         {activeTab === "cover" && <CoverLetterPreview locale={locale} draft={draft} metadata={metadata} />}
         {activeTab === "ats" && <ATSReview locale={locale} draft={draft} atsScore={atsScore} jobMatch={jobMatch} missingKeywords={missingKeywords} scoreBreakdown={scoreBreakdown} jobAnalysis={jobAnalysis} isAnalyzingJob={isAnalyzingJob} jobAnalysisError={jobAnalysisError} onAnalyzeJobMatch={onAnalyzeJobMatch} onCreateOptimizedVersion={onCreateOptimizedVersion} />}
@@ -739,57 +764,13 @@ function OutputPanel({ locale, draft, metadata, activeTab, setActiveTab, atsScor
   );
 }
 
-function ResumePreview({ locale, draft }: { locale: Locale; draft: ResumeDraft }) {
-  const summary = buildSummary(draft, locale);
-  const skills = draft.skills.split(",").map((skill) => skill.trim()).filter(Boolean).slice(0, 9);
-  const copy = studioCopy.resume;
-
+function ResumePreview({ locale, draft, templateId }: { locale: Locale; draft: ResumeDraft; templateId: ResumeTemplateId }) {
   return (
     <div className="mx-auto max-w-[210mm]">
-      <div className="print-area overflow-hidden rounded-xl border border-border bg-card paper-shadow" dir={getTextDirection(locale)}>
-        <div className="flex min-h-180">
-          <aside className="w-1/3 bg-[#071A33] p-6 text-white">
-            <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-white/10 text-2xl font-semibold">{getInitials(draft.fullName)}</div>
-            <h1 className="text-xl font-bold">{draft.fullName}</h1>
-            <p className="mt-1 text-sm text-white/70">{draft.targetRole}</p>
-            <SectionTitle light>{pick(locale, copy.contact)}</SectionTitle>
-            <div className="space-y-2 text-xs text-white/80">
-              <p>{draft.location}</p>
-              <p>{draft.email}</p>
-              <p>{draft.phone}</p>
-              <p>{draft.linkedin}</p>
-            </div>
-            <SectionTitle light>{pick(locale, copy.skills)}</SectionTitle>
-            <div className="flex flex-wrap gap-1.5">
-              {skills.map((skill) => <span key={skill} className="rounded bg-white/10 px-2 py-1 text-[10px] text-white/80">{skill}</span>)}
-            </div>
-          </aside>
-          <main className="flex-1 p-7">
-            <section>
-              <SectionTitle>{pick(locale, copy.summary)}</SectionTitle>
-              <p className="text-xs leading-6 text-muted-foreground">{summary}</p>
-            </section>
-            <section>
-              <SectionTitle>{pick(locale, copy.experience)}</SectionTitle>
-              <ExperienceItem title={draft.targetRole} company={pick(locale, copy.currentCompany)} years={draft.experience} bullets={copy.bullets.map((item) => pick(locale, item))} />
-              <ExperienceItem title={pick(locale, copy.previousTitle)} company={pick(locale, copy.previousCompany)} years="2019 - 2022" bullets={copy.previousBullets.map((item) => pick(locale, item))} />
-            </section>
-            <section>
-              <SectionTitle>{pick(locale, copy.projects)}</SectionTitle>
-              <p className="text-xs leading-6 text-muted-foreground">{draft.projects}</p>
-            </section>
-            <section>
-              <SectionTitle>{pick(locale, copy.education)}</SectionTitle>
-              <p className="text-xs leading-6 text-muted-foreground">{draft.education}</p>
-            </section>
-            <Badge tone="success"><Shield className="h-3.5 w-3.5" /> {pick(locale, copy.atsReady)}</Badge>
-          </main>
-        </div>
-      </div>
+      <ResumeTemplatePreview locale={locale} draft={draft} templateId={templateId} printArea />
     </div>
   );
 }
-
 function SectionTitle({ children, light = false }: { children: ReactNode; light?: boolean }) {
   return <h3 className={cn("mb-2 mt-5 border-b pb-1 text-sm font-semibold", light ? "border-white/20 text-white/60" : "border-primary text-foreground")}>{children}</h3>;
 }

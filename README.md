@@ -185,3 +185,12 @@ Recommended checks:
 pnpm typecheck
 pnpm build
 ```
+
+## Phase 4C — Studio UX Polish & Real Template Foundation
+
+- Moved Studio output tabs into a dedicated row to avoid stacked labels and horizontal scrollbar friction.
+- Simplified global scrollbars so the UI feels lighter in both light and dark mode.
+- Added selectable resume templates that can be previewed on the Templates page.
+- Persisted the selected template in localStorage and connected it to the Studio resume preview.
+- Added a template selector inside the Application Kit version manager.
+- Introduced reusable resume template rendering through `ResumeTemplatePreview`.

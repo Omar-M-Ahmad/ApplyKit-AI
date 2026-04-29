@@ -314,6 +314,9 @@ export const studioCopy = {
     { en: "Add measurable impact", ar: "أضف تأثيرًا قابلًا للقياس" },
     { en: "Translate to Arabic", ar: "ترجمها للعربية" }
   ],
+  templates: {
+    selectedTemplate: { en: "Resume template", ar: "قالب السيرة" }
+  },
   resume: {
     contact: { en: "Contact", ar: "التواصل" },
     skills: { en: "Skills", ar: "المهارات" },

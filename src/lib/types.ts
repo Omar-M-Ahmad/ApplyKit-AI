@@ -1,6 +1,7 @@
 export type AppLocale = "en" | "ar";
 export type OutputTab = "resume" | "linkedin" | "cover" | "ats" | "kit";
 export type TemplateCategory = "all" | "ats" | "tech" | "executive" | "creative" | "arabic" | "entry";
+export type ResumeTemplateId = "executive-clean" | "modern-tech" | "arabic-professional" | "compact-ats" | "fresh-graduate" | "creative-profile" | "product-manager" | "developer-focus";
 
 export interface LocalizedText {
   en: string;
@@ -38,6 +39,7 @@ export interface ApplicationMetadata {
   targetCompany: string;
   targetJobUrl: string;
   privateNotes: string;
+  selectedTemplateId: ResumeTemplateId;
 }
 
 export interface ResumeVersion {
@@ -91,7 +93,7 @@ export interface JobMatchAnalysis {
 }
 
 export interface TemplateItem {
-  id: string;
+  id: ResumeTemplateId;
   name: LocalizedText;
   category: TemplateCategory;
   tags: string[];

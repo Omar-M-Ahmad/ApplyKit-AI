@@ -8,12 +8,15 @@ import type {
   LocalizedText,
   ResumeDraft,
   ResumeScoreBreakdown,
+  ResumeTemplateId,
   ResumeVersion,
   WritingIssue
 } from "./types";
 
 export const RESUME_VERSIONS_STORAGE_KEY = "applykit-resume-versions";
 export const LEGACY_DRAFT_STORAGE_KEY = "applykit-draft";
+export const SELECTED_TEMPLATE_STORAGE_KEY = "applykit-selected-template";
+export const DEFAULT_TEMPLATE_ID: ResumeTemplateId = "modern-tech";
 
 export const defaultDraft: ResumeDraft = interviewQuestions.reduce((acc, question) => {
   return { ...acc, [question.id]: question.defaultValue };
@@ -22,7 +25,8 @@ export const defaultDraft: ResumeDraft = interviewQuestions.reduce((acc, questio
 export const emptyApplicationMetadata: ApplicationMetadata = {
   targetCompany: "",
   targetJobUrl: "",
-  privateNotes: ""
+  privateNotes: "",
+  selectedTemplateId: DEFAULT_TEMPLATE_ID
 };
 
 const defaultRoleKeywords = ["React", "Node.js", "AWS", "CI/CD", "Kubernetes", "Microservices"];
@@ -73,8 +77,24 @@ export function normalizeApplicationMetadata(input?: Partial<ApplicationMetadata
   return {
     targetCompany: typeof input?.targetCompany === "string" ? input.targetCompany : "",
     targetJobUrl: typeof input?.targetJobUrl === "string" ? input.targetJobUrl : "",
-    privateNotes: typeof input?.privateNotes === "string" ? input.privateNotes : ""
+    privateNotes: typeof input?.privateNotes === "string" ? input.privateNotes : "",
+    selectedTemplateId: normalizeTemplateId(input?.selectedTemplateId)
   };
+}
+
+export function normalizeTemplateId(input: unknown): ResumeTemplateId {
+  const ids: ResumeTemplateId[] = [
+    "executive-clean",
+    "modern-tech",
+    "arabic-professional",
+    "compact-ats",
+    "fresh-graduate",
+    "creative-profile",
+    "product-manager",
+    "developer-focus"
+  ];
+
+  return typeof input === "string" && ids.includes(input as ResumeTemplateId) ? input as ResumeTemplateId : DEFAULT_TEMPLATE_ID;
 }
 
 export function normalizeResumeVersions(input: unknown, fallbackName = "Main resume"): ResumeVersion[] {
