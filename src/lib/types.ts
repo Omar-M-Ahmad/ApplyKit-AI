@@ -34,6 +34,35 @@ export interface ResumeDraft {
   careerGoal: string;
 }
 
+export interface ApplicationMetadata {
+  targetCompany: string;
+  targetJobUrl: string;
+  privateNotes: string;
+}
+
+export interface ResumeVersion {
+  id: string;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+  draft: ResumeDraft;
+  metadata: ApplicationMetadata;
+}
+
+export interface LinkedInVariant {
+  id: string;
+  title: LocalizedText;
+  headline: string;
+  about: string;
+}
+
+export interface BeforeAfterSuggestion {
+  id: string;
+  before: string;
+  after: string;
+  reason: LocalizedText;
+}
+
 export interface TemplateItem {
   id: string;
   name: LocalizedText;

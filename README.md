@@ -99,3 +99,26 @@ Recommended validation after changes:
 pnpm typecheck
 pnpm build
 ```
+
+## Phase 3A — Resume Versions & Per-job Application Kits
+
+This phase turns the studio into a small application workspace instead of a single draft editor.
+
+Added:
+
+- Multiple resume versions stored locally in the browser.
+- Active version switcher.
+- New / duplicate / delete version actions.
+- Per-job metadata: target company, job URL, and private notes.
+- Cover letter preview that adapts to the target company.
+- LinkedIn headline/about variants.
+- Before / After ATS suggestions.
+- Studio container width aligned with the main navbar (`max-w-7xl`).
+- App favicon/icon.
+
+Recommended checks:
+
+```bash
+pnpm typecheck
+pnpm build
+```

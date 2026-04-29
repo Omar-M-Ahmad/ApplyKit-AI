@@ -1,9 +1,28 @@
 import { interviewQuestions } from "./content";
-import type { KeywordInsight, ResumeDraft, ResumeScoreBreakdown, WritingIssue } from "./types";
+import type {
+  ApplicationMetadata,
+  BeforeAfterSuggestion,
+  KeywordInsight,
+  LinkedInVariant,
+  LocalizedText,
+  ResumeDraft,
+  ResumeScoreBreakdown,
+  ResumeVersion,
+  WritingIssue
+} from "./types";
+
+export const RESUME_VERSIONS_STORAGE_KEY = "applykit-resume-versions";
+export const LEGACY_DRAFT_STORAGE_KEY = "applykit-draft";
 
 export const defaultDraft: ResumeDraft = interviewQuestions.reduce((acc, question) => {
   return { ...acc, [question.id]: question.defaultValue };
 }, {} as ResumeDraft);
+
+export const emptyApplicationMetadata: ApplicationMetadata = {
+  targetCompany: "",
+  targetJobUrl: "",
+  privateNotes: ""
+};
 
 const defaultRoleKeywords = ["React", "Node.js", "AWS", "CI/CD", "Kubernetes", "Microservices"];
 const genericPhrases = ["responsible for", "worked on", "helped with", "participated in", "tasked with"];
@@ -12,6 +31,76 @@ const stopWords = new Set([
   "and", "the", "with", "for", "that", "this", "from", "will", "are", "you", "your", "our", "their", "they", "have", "has", "into", "using", "based", "role", "work", "team", "teams", "experience", "looking", "candidate", "ability", "strong", "good", "years", "senior", "junior",
   "على", "في", "من", "إلى", "عن", "مع", "هذا", "هذه", "ذلك", "التي", "الذي", "خبرة", "فريق", "عمل", "وظيفة", "مطلوب", "مهارات", "سنوات"
 ]);
+
+export function createResumeVersion({
+  name = "Main resume",
+  draft = defaultDraft,
+  metadata = emptyApplicationMetadata
+}: {
+  name?: string;
+  draft?: Partial<ResumeDraft>;
+  metadata?: Partial<ApplicationMetadata>;
+} = {}): ResumeVersion {
+  const now = new Date().toISOString();
+
+  return {
+    id: createId(),
+    name,
+    createdAt: now,
+    updatedAt: now,
+    draft: normalizeResumeDraft(draft),
+    metadata: normalizeApplicationMetadata(metadata)
+  };
+}
+
+export function duplicateResumeVersion(version: ResumeVersion, label: string): ResumeVersion {
+  return createResumeVersion({
+    name: `${version.name} ${label}`.trim(),
+    draft: version.draft,
+    metadata: version.metadata
+  });
+}
+
+export function normalizeResumeDraft(input?: Partial<ResumeDraft>): ResumeDraft {
+  return interviewQuestions.reduce((acc, question) => {
+    const value = input?.[question.id];
+    return { ...acc, [question.id]: typeof value === "string" ? value : question.defaultValue };
+  }, {} as ResumeDraft);
+}
+
+export function normalizeApplicationMetadata(input?: Partial<ApplicationMetadata>): ApplicationMetadata {
+  return {
+    targetCompany: typeof input?.targetCompany === "string" ? input.targetCompany : "",
+    targetJobUrl: typeof input?.targetJobUrl === "string" ? input.targetJobUrl : "",
+    privateNotes: typeof input?.privateNotes === "string" ? input.privateNotes : ""
+  };
+}
+
+export function normalizeResumeVersions(input: unknown, fallbackName = "Main resume"): ResumeVersion[] {
+  if (!Array.isArray(input)) return [createResumeVersion({ name: fallbackName })];
+
+  const versions = input
+    .map((item) => normalizeResumeVersion(item, fallbackName))
+    .filter(Boolean) as ResumeVersion[];
+
+  return versions.length ? versions : [createResumeVersion({ name: fallbackName })];
+}
+
+export function normalizeResumeVersion(input: unknown, fallbackName = "Main resume"): ResumeVersion | null {
+  if (!input || typeof input !== "object") return null;
+
+  const raw = input as Partial<ResumeVersion>;
+  const now = new Date().toISOString();
+
+  return {
+    id: typeof raw.id === "string" && raw.id ? raw.id : createId(),
+    name: typeof raw.name === "string" && raw.name.trim() ? raw.name : fallbackName,
+    createdAt: typeof raw.createdAt === "string" ? raw.createdAt : now,
+    updatedAt: typeof raw.updatedAt === "string" ? raw.updatedAt : now,
+    draft: normalizeResumeDraft(raw.draft),
+    metadata: normalizeApplicationMetadata(raw.metadata)
+  };
+}
 
 export function getCompletedCount(draft: ResumeDraft) {
   return Object.values(draft).filter((value) => value.trim().length > 0).length;
@@ -140,6 +229,94 @@ export function buildRewriteExample(draft: ResumeDraft, locale: "en" | "ar") {
   return `Improved ${project} using ${keyword}, increasing performance by X% and reducing delivery time by Y for the product team.`;
 }
 
+export function buildBeforeAfterSuggestions(draft: ResumeDraft, locale: "en" | "ar"): BeforeAfterSuggestion[] {
+  const keyword = getTargetKeywords(draft)[0] || draft.targetRole;
+  const project = draft.projects.split(/[,—\n]/)[0]?.trim() || (locale === "ar" ? "المشروع الرئيسي" : "core product");
+  const weakBullet = findWeakBullets(draft)[0] || (locale === "ar" ? "عملت على تحسين المشروع." : "Worked on improving the project.");
+
+  if (locale === "ar") {
+    return [
+      {
+        id: "achievement-impact",
+        before: weakBullet,
+        after: `حسّنت ${project} باستخدام ${keyword} وحققت أثرًا قابلًا للقياس مثل رفع الأداء أو تقليل وقت التنفيذ بنسبة محددة.`,
+        reason: { en: "Adds measurable impact.", ar: "يحوّل الجملة من مهمة عامة إلى إنجاز قابل للقياس." }
+      },
+      {
+        id: "keyword-context",
+        before: `المهارات: ${draft.skills.split(",").slice(0, 3).join("، ")}`,
+        after: `استخدمت ${keyword} ضمن ${project} لحل مشكلة عملية مرتبطة بالدور المستهدف ${draft.targetRole}.`,
+        reason: { en: "Places keywords in context.", ar: "يضع الكلمات المفتاحية داخل سياق طبيعي بدل قائمة جامدة." }
+      }
+    ];
+  }
+
+  return [
+    {
+      id: "achievement-impact",
+      before: weakBullet,
+      after: `Improved ${project} with ${keyword}, producing measurable impact such as faster delivery, better performance, or reduced manual work.`,
+      reason: { en: "Turns a duty into a measurable achievement.", ar: "يحوّل الجملة من مهمة عامة إلى إنجاز قابل للقياس." }
+    },
+    {
+      id: "keyword-context",
+      before: `Skills: ${draft.skills.split(",").slice(0, 3).join(", ")}`,
+      after: `Applied ${keyword} inside ${project} to solve a practical problem aligned with the ${draft.targetRole} role.`,
+      reason: { en: "Places keywords in context instead of leaving them as a flat list.", ar: "يضع الكلمات المفتاحية داخل سياق طبيعي بدل قائمة جامدة." }
+    }
+  ];
+}
+
+export function buildLinkedInVariants(draft: ResumeDraft, locale: "en" | "ar"): LinkedInVariant[] {
+  const skills = draft.skills.split(",").map((skill) => skill.trim()).filter(Boolean).slice(0, 3);
+  const skillText = skills.join(locale === "ar" ? "، " : ", ");
+  const impact = draft.achievements.split(/[.;\n]/)[0]?.trim();
+
+  if (locale === "ar") {
+    return [
+      {
+        id: "positioning",
+        title: { en: "Positioning", ar: "تموضع مهني" },
+        headline: `${draft.targetRole} | ${skillText} | بناء منتجات قابلة للتوسع`,
+        about: `أعمل كـ ${draft.targetRole} بخبرة ${draft.experience}. أركز على بناء حلول عملية قابلة للصيانة، وتحويل المتطلبات إلى أنظمة واضحة قابلة للتوسع.\n\nأبرز أثر: ${impact || draft.achievements}`
+      },
+      {
+        id: "ats-keywords",
+        title: { en: "Keyword-led", ar: "مدعوم بالكلمات" },
+        headline: `${draft.targetRole} متخصص في ${skillText}`,
+        about: `أجمع بين ${skillText} وخبرة عملية في بناء منتجات رقمية مرتبطة باحتياجات العمل. أبحث عن فرص أستطيع فيها تقديم أثر واضح وقابل للقياس.`
+      },
+      {
+        id: "human",
+        title: { en: "Human", ar: "بشري وبسيط" },
+        headline: `${draft.targetRole} يهتم بالكود النظيف والأنظمة القابلة للنمو`,
+        about: `أحب بناء منتجات لا تعمل فقط، بل تبقى واضحة وقابلة للتطوير. خبرتي تركز على ${skillText}، مع اهتمام قوي بجودة التنفيذ وتجربة المستخدم.`
+      }
+    ];
+  }
+
+  return [
+    {
+      id: "positioning",
+      title: { en: "Positioning", ar: "تموضع مهني" },
+      headline: `${draft.targetRole} | ${skillText} | Building scalable products`,
+      about: `I work as a ${draft.targetRole} with ${draft.experience} of experience. I focus on maintainable systems, clear product execution, and scalable delivery.\n\nSelected impact: ${impact || draft.achievements}`
+    },
+    {
+      id: "ats-keywords",
+      title: { en: "Keyword-led", ar: "مدعوم بالكلمات" },
+      headline: `${draft.targetRole} specializing in ${skillText}`,
+      about: `I combine ${skillText} with hands-on experience building digital products aligned with business needs. I am looking for roles where I can create clear, measurable impact.`
+    },
+    {
+      id: "human",
+      title: { en: "Human", ar: "بشري وبسيط" },
+      headline: `${draft.targetRole} focused on clean code and scalable systems`,
+      about: `I like building products that do not just work, but remain clear, reliable, and easy to evolve. My work focuses on ${skillText}, with a strong interest in product quality and user experience.`
+    }
+  ];
+}
+
 export function buildSummary(draft: ResumeDraft, locale: "en" | "ar") {
   const summaries = {
     en: `${draft.targetRole} with ${draft.experience} of experience building scalable products across ${draft.skills}. Strong record of turning product requirements into production-ready systems, improving performance, and creating maintainable solutions.`,
@@ -183,4 +360,12 @@ function findKnownTechKeywords(text: string) {
 function normalizeKeywordLabel(word: string) {
   if (word.length <= 4 && /^[a-z]+$/i.test(word)) return word.toUpperCase();
   return word;
+}
+
+function createId() {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
+    return crypto.randomUUID();
+  }
+
+  return `version-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }

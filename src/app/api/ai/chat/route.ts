@@ -9,7 +9,7 @@
 import { NextResponse } from "next/server";
 import { buildLocalAssistantReply } from "@/lib/ai-local";
 import type { Locale } from "@/i18n/routing";
-import type { AiChatResponse, ResumeDraft } from "@/lib/types";
+import type { AiChatResponse, ApplicationMetadata, ResumeDraft } from "@/lib/types";
 
 interface ChatRequestBody {
   locale?: Locale;
@@ -18,6 +18,8 @@ interface ChatRequestBody {
   prompt?: string;
   currentValue?: string;
   draft?: Partial<ResumeDraft>;
+  metadata?: Partial<ApplicationMetadata>;
+  versionName?: string;
 }
 
 export async function POST(request: Request) {
@@ -28,6 +30,8 @@ export async function POST(request: Request) {
   const prompt = body.prompt || "Improve this resume section";
   const currentValue = body.currentValue || "";
   const draft = body.draft || {};
+  const metadata = body.metadata || {};
+  const versionName = body.versionName || "Main resume";
 
   const fallback = buildLocalAssistantReply({ locale, sectionId, section, prompt, currentValue, draft });
   const fallbackResponse: AiChatResponse = {
@@ -53,7 +57,7 @@ export async function POST(request: Request) {
             role: "user",
             parts: [
               {
-                text: buildPrompt({ locale, sectionId, section, prompt, currentValue, draft })
+                text: buildPrompt({ locale, sectionId, section, prompt, currentValue, draft, metadata, versionName })
               }
             ]
           }
@@ -96,7 +100,7 @@ function normalizeLocale(locale?: Locale): Locale {
   return locale === "ar" ? "ar" : "en";
 }
 
-function buildPrompt({ locale, sectionId, section, prompt, currentValue, draft }: Required<Pick<ChatRequestBody, "locale" | "section" | "prompt" | "currentValue">> & Pick<ChatRequestBody, "sectionId" | "draft">) {
+function buildPrompt({ locale, sectionId, section, prompt, currentValue, draft, metadata, versionName }: Required<Pick<ChatRequestBody, "locale" | "section" | "prompt" | "currentValue">> & Pick<ChatRequestBody, "sectionId" | "draft" | "metadata" | "versionName">) {
   const outputLanguage = {
     en: "English",
     ar: "Arabic"
@@ -113,6 +117,8 @@ function buildPrompt({ locale, sectionId, section, prompt, currentValue, draft }
     `Active section label: ${section}.`,
     `User request: ${prompt}.`,
     `Current value: ${currentValue}.`,
+    `Active application version: ${versionName || "Main resume"}.`,
+    `Application metadata JSON: ${JSON.stringify(metadata || {}).slice(0, 1200)}.`,
     `Full resume draft JSON: ${JSON.stringify(draft).slice(0, 3500)}.`,
     "Return valid JSON only with this exact shape:",
     JSON.stringify({

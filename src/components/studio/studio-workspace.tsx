@@ -8,7 +8,9 @@ import {
   Circle,
   Clock,
   Code,
+  Copy,
   Download,
+  ExternalLink,
   FileText,
   Globe,
   GraduationCap,
@@ -16,6 +18,7 @@ import {
   Mail,
   MapPin,
   Phone,
+  Plus,
   Printer,
   Rocket,
   Save,
@@ -23,6 +26,7 @@ import {
   Shield,
   Sparkles,
   Target,
+  Trash2,
   TrendingUp,
   User
 } from "lucide-react";
@@ -34,8 +38,31 @@ import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import type { Locale } from "@/i18n/routing";
 import { interviewQuestions, studioCopy } from "@/lib/content";
-import { buildRewriteExample, buildSummary, defaultDraft, detectWritingIssues, findWeakBullets, getAtsScore, getCompletedCount, getInitials, getJobMatch, getKeywordInsights, getMissingKeywords, getResumeScoreBreakdown, getTargetKeywords } from "@/lib/resume";
-import type { AiChatResponse, ChatMessage, OutputTab, ResumeDraft } from "@/lib/types";
+import {
+  buildBeforeAfterSuggestions,
+  buildLinkedInVariants,
+  buildRewriteExample,
+  buildSummary,
+  createResumeVersion,
+  defaultDraft,
+  detectWritingIssues,
+  duplicateResumeVersion,
+  emptyApplicationMetadata,
+  findWeakBullets,
+  getAtsScore,
+  getCompletedCount,
+  getInitials,
+  getJobMatch,
+  getKeywordInsights,
+  getMissingKeywords,
+  getResumeScoreBreakdown,
+  getTargetKeywords,
+  LEGACY_DRAFT_STORAGE_KEY,
+  normalizeResumeDraft,
+  normalizeResumeVersions,
+  RESUME_VERSIONS_STORAGE_KEY
+} from "@/lib/resume";
+import type { AiChatResponse, ApplicationMetadata, ChatMessage, OutputTab, ResumeDraft, ResumeVersion } from "@/lib/types";
 import { getTextDirection, pick } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -59,7 +86,8 @@ const iconMap = {
 export function StudioWorkspace({ locale }: { locale: Locale }) {
   const t = useTranslations("Studio");
   const common = useTranslations("Common");
-  const [draft, setDraft] = useState<ResumeDraft>(defaultDraft);
+  const [versions, setVersions] = useState<ResumeVersion[]>(() => [createResumeVersion({ name: pick(locale, studioCopy.versions.defaultName) })]);
+  const [activeVersionId, setActiveVersionId] = useState(versions[0]?.id || "");
   const [expandedId, setExpandedId] = useState<keyof ResumeDraft>("fullName");
   const [activeTab, setActiveTab] = useState<OutputTab>("resume");
   const [chatInput, setChatInput] = useState("");
@@ -68,6 +96,9 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
   const [saveStatus, setSaveStatus] = useState("");
   const [isPending, startTransition] = useTransition();
 
+  const activeVersion = useMemo(() => versions.find((version) => version.id === activeVersionId) || versions[0], [activeVersionId, versions]);
+  const draft = activeVersion?.draft || defaultDraft;
+  const metadata = activeVersion?.metadata || emptyApplicationMetadata;
   const completed = getCompletedCount(draft);
   const progress = Math.round((completed / interviewQuestions.length) * 100);
   const atsScore = getAtsScore(draft);
@@ -78,24 +109,106 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
   const suggestions = studioCopy.suggestions.map((suggestion) => pick(locale, suggestion));
 
   useEffect(() => {
-    const stored = window.localStorage.getItem("applykit-draft");
-    if (stored) {
+    const storedVersions = window.localStorage.getItem(RESUME_VERSIONS_STORAGE_KEY);
+    const legacyDraft = window.localStorage.getItem(LEGACY_DRAFT_STORAGE_KEY);
+
+    if (storedVersions) {
       try {
-        setDraft({ ...defaultDraft, ...JSON.parse(stored) });
+        const parsedVersions = normalizeResumeVersions(JSON.parse(storedVersions), pick(locale, studioCopy.versions.defaultName));
+        setVersions(parsedVersions);
+        setActiveVersionId(parsedVersions[0].id);
+        return;
       } catch {
-        setDraft(defaultDraft);
+        // Fall through to the legacy migration path.
       }
     }
-  }, []);
+
+    if (legacyDraft) {
+      try {
+        const migrated = createResumeVersion({
+          name: pick(locale, studioCopy.versions.defaultName),
+          draft: normalizeResumeDraft(JSON.parse(legacyDraft))
+        });
+        setVersions([migrated]);
+        setActiveVersionId(migrated.id);
+        return;
+      } catch {
+        // Fall through to the default version path.
+      }
+    }
+
+    const initial = createResumeVersion({ name: pick(locale, studioCopy.versions.defaultName) });
+    setVersions([initial]);
+    setActiveVersionId(initial.id);
+  }, [locale]);
 
   function updateField(id: keyof ResumeDraft, value: string) {
-    setDraft((current) => ({ ...current, [id]: value }));
+    updateActiveVersion((version) => ({
+      ...version,
+      draft: { ...version.draft, [id]: value }
+    }));
+  }
+
+  function updateMetadata(field: keyof ApplicationMetadata, value: string) {
+    updateActiveVersion((version) => ({
+      ...version,
+      metadata: { ...version.metadata, [field]: value }
+    }));
+  }
+
+  function updateVersionName(value: string) {
+    updateActiveVersion((version) => ({ ...version, name: value }));
+  }
+
+  function updateActiveVersion(updater: (version: ResumeVersion) => ResumeVersion) {
+    setSaveStatus("");
+    setVersions((current) => current.map((version) => {
+      if (version.id !== activeVersionId) return version;
+      return { ...updater(version), updatedAt: new Date().toISOString() };
+    }));
+  }
+
+  function createNewVersion() {
+    const version = createResumeVersion({ name: `${pick(locale, studioCopy.versions.defaultName)} ${versions.length + 1}` });
+    setVersions((current) => [...current, version]);
+    setActiveVersionId(version.id);
+    setMessages([]);
+    setSaveStatus("");
+  }
+
+  function duplicateActiveVersion() {
+    if (!activeVersion) return;
+    const duplicated = duplicateResumeVersion(activeVersion, pick(locale, studioCopy.versions.duplicateSuffix));
+    setVersions((current) => [...current, duplicated]);
+    setActiveVersionId(duplicated.id);
+    setMessages([]);
+    setSaveStatus("");
+  }
+
+  function deleteActiveVersion() {
+    if (versions.length <= 1) {
+      setSaveStatus(pick(locale, studioCopy.versions.deleteBlocked));
+      return;
+    }
+
+    const nextVersions = versions.filter((version) => version.id !== activeVersionId);
+    setVersions(nextVersions);
+    setActiveVersionId(nextVersions[0].id);
+    setMessages([]);
     setSaveStatus("");
   }
 
   function saveDraft() {
-    window.localStorage.setItem("applykit-draft", JSON.stringify(draft));
-    setSaveStatus(pick(locale, studioCopy.savedDraft));
+    const normalizedVersions = versions.map((version) => ({
+      ...version,
+      name: version.name.trim() || pick(locale, studioCopy.versions.defaultName),
+      draft: normalizeResumeDraft(version.draft),
+      metadata: { ...emptyApplicationMetadata, ...version.metadata }
+    }));
+
+    window.localStorage.setItem(RESUME_VERSIONS_STORAGE_KEY, JSON.stringify(normalizedVersions));
+    window.localStorage.setItem(LEGACY_DRAFT_STORAGE_KEY, JSON.stringify(draft));
+    setSaveStatus(pick(locale, studioCopy.versions.saved));
   }
 
   function printPage() {
@@ -129,7 +242,9 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
             section: pick(locale, currentQuestion.title),
             prompt,
             currentValue,
-            draft
+            draft,
+            metadata,
+            versionName: activeVersion?.name || pick(locale, studioCopy.versions.defaultName)
           })
         });
 
@@ -148,7 +263,7 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
   }
 
   return (
-    <div className="mx-auto max-w-375 px-4 py-5 sm:px-6 lg:px-8">
+    <div className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
       <TopWorkspaceBar
         locale={locale}
         progress={progress}
@@ -161,9 +276,23 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
         printLabel={common("print")}
         exportLabel={common("exportPdf")}
       />
+
+      <VersionManager
+        locale={locale}
+        versions={versions}
+        activeVersion={activeVersion}
+        activeVersionId={activeVersionId}
+        setActiveVersionId={setActiveVersionId}
+        updateVersionName={updateVersionName}
+        updateMetadata={updateMetadata}
+        createNewVersion={createNewVersion}
+        duplicateActiveVersion={duplicateActiveVersion}
+        deleteActiveVersion={deleteActiveVersion}
+      />
+
       {saveStatus && <p className="no-print mt-3 text-xs text-success">{saveStatus}</p>}
 
-      <div className="mt-5 grid min-h-[calc(100vh-185px)] gap-5 lg:grid-cols-[0.42fr_0.58fr]">
+      <div className="mt-5 grid min-h-[calc(100vh-245px)] gap-5 lg:grid-cols-[minmax(350px,0.42fr)_minmax(0,0.58fr)]">
         <InterviewPanel
           locale={locale}
           draft={draft}
@@ -185,6 +314,7 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
         <OutputPanel
           locale={locale}
           draft={draft}
+          metadata={metadata}
           activeTab={activeTab}
           setActiveTab={setActiveTab}
           atsScore={atsScore}
@@ -236,6 +366,101 @@ function TopWorkspaceBar({ locale, progress, atsScore, jobMatch, missingCount, o
   );
 }
 
+function VersionManager({
+  locale,
+  versions,
+  activeVersion,
+  activeVersionId,
+  setActiveVersionId,
+  updateVersionName,
+  updateMetadata,
+  createNewVersion,
+  duplicateActiveVersion,
+  deleteActiveVersion
+}: {
+  locale: Locale;
+  versions: ResumeVersion[];
+  activeVersion?: ResumeVersion;
+  activeVersionId: string;
+  setActiveVersionId: (id: string) => void;
+  updateVersionName: (value: string) => void;
+  updateMetadata: (field: keyof ApplicationMetadata, value: string) => void;
+  createNewVersion: () => void;
+  duplicateActiveVersion: () => void;
+  deleteActiveVersion: () => void;
+}) {
+  const copy = studioCopy.versions;
+  const metadata = activeVersion?.metadata || emptyApplicationMetadata;
+
+  return (
+    <Card className="no-print mt-4 p-4">
+      <div className="grid gap-4 xl:grid-cols-[0.9fr_1.1fr] xl:items-start">
+        <div>
+          <h2 className="text-sm font-semibold">{pick(locale, copy.managerTitle)}</h2>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">{pick(locale, copy.managerDescription)}</p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-[0.9fr_1.1fr]">
+            <label className="text-xs text-muted-foreground">
+              {pick(locale, copy.selectVersion)}
+              <select
+                value={activeVersionId}
+                onChange={(event) => setActiveVersionId(event.target.value)}
+                className="focus-ring mt-1 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+              >
+                {versions.map((version) => (
+                  <option key={version.id} value={version.id}>{version.name}</option>
+                ))}
+              </select>
+            </label>
+            <label className="text-xs text-muted-foreground">
+              {pick(locale, copy.versionName)}
+              <input
+                value={activeVersion?.name || ""}
+                onChange={(event) => updateVersionName(event.target.value)}
+                className="focus-ring mt-1 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+              />
+            </label>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button type="button" size="sm" onClick={createNewVersion}><Plus className="h-3.5 w-3.5" /> {pick(locale, copy.newVersion)}</Button>
+            <Button type="button" size="sm" variant="secondary" onClick={duplicateActiveVersion}><Copy className="h-3.5 w-3.5" /> {pick(locale, copy.duplicateVersion)}</Button>
+            <Button type="button" size="sm" variant="secondary" onClick={deleteActiveVersion}><Trash2 className="h-3.5 w-3.5" /> {pick(locale, copy.deleteVersion)}</Button>
+          </div>
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-2">
+          <label className="text-xs text-muted-foreground">
+            {pick(locale, copy.targetCompany)}
+            <input
+              value={metadata.targetCompany}
+              onChange={(event) => updateMetadata("targetCompany", event.target.value)}
+              placeholder={pick(locale, copy.companyPlaceholder)}
+              className="focus-ring mt-1 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+            />
+          </label>
+          <label className="text-xs text-muted-foreground">
+            {pick(locale, copy.targetJobUrl)}
+            <input
+              value={metadata.targetJobUrl}
+              onChange={(event) => updateMetadata("targetJobUrl", event.target.value)}
+              placeholder={pick(locale, copy.jobUrlPlaceholder)}
+              className="focus-ring mt-1 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+            />
+          </label>
+          <label className="text-xs text-muted-foreground md:col-span-2">
+            {pick(locale, copy.privateNotes)}
+            <textarea
+              value={metadata.privateNotes}
+              onChange={(event) => updateMetadata("privateNotes", event.target.value)}
+              placeholder={pick(locale, copy.notesPlaceholder)}
+              className="focus-ring mt-1 min-h-20 w-full resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm leading-6 text-foreground"
+            />
+          </label>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
 function InterviewPanel({ locale, draft, completed, progress, expandedId, setExpandedId, updateField, sendToAI, suggestions, chatInput, setChatInput, isPending, messages, error, goToNextQuestion }: {
   locale: Locale;
   draft: ResumeDraft;
@@ -257,7 +482,7 @@ function InterviewPanel({ locale, draft, completed, progress, expandedId, setExp
   const direction = getTextDirection(locale);
 
   return (
-    <Card className="flex max-h-[calc(100vh-185px)] min-h-180 flex-col overflow-hidden">
+    <Card className="flex max-h-[calc(100vh-245px)] min-h-180 flex-col overflow-hidden">
       <div className="border-b border-border p-5">
         <div className="mb-4 flex items-start gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
@@ -358,9 +583,10 @@ function InterviewPanel({ locale, draft, completed, progress, expandedId, setExp
   );
 }
 
-function OutputPanel({ locale, draft, activeTab, setActiveTab, atsScore, jobMatch, missingKeywords, scoreBreakdown }: {
+function OutputPanel({ locale, draft, metadata, activeTab, setActiveTab, atsScore, jobMatch, missingKeywords, scoreBreakdown }: {
   locale: Locale;
   draft: ResumeDraft;
+  metadata: ApplicationMetadata;
   activeTab: OutputTab;
   setActiveTab: (tab: OutputTab) => void;
   atsScore: number;
@@ -377,8 +603,8 @@ function OutputPanel({ locale, draft, activeTab, setActiveTab, atsScore, jobMatc
   ];
 
   return (
-    <Card className="flex max-h-[calc(100vh-185px)] min-h-180 flex-col overflow-hidden">
-      <div className="border-b border-border grid grid-cols-[0.34fr_0.66fr] p-4 xl:items-center">
+    <Card className="flex max-h-[calc(100vh-245px)] min-h-180 flex-col overflow-hidden">
+      <div className="grid grid-cols-1 gap-3 border-b border-border p-4 xl:grid-cols-[0.34fr_0.66fr] xl:items-center">
         <div className="grid grid-cols-1 space-y-2">
           <h2 className="text-base font-semibold">{t("livePreview")}</h2>
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -398,7 +624,7 @@ function OutputPanel({ locale, draft, activeTab, setActiveTab, atsScore, jobMatc
       <div className="flex-1 overflow-y-auto p-5">
         {activeTab === "resume" && <ResumePreview locale={locale} draft={draft} />}
         {activeTab === "linkedin" && <LinkedInPreview locale={locale} draft={draft} />}
-        {activeTab === "cover" && <CoverLetterPreview locale={locale} draft={draft} />}
+        {activeTab === "cover" && <CoverLetterPreview locale={locale} draft={draft} metadata={metadata} />}
         {activeTab === "ats" && <ATSReview locale={locale} draft={draft} atsScore={atsScore} jobMatch={jobMatch} missingKeywords={missingKeywords} scoreBreakdown={scoreBreakdown} />}
       </div>
       <div className="border-t border-border px-5 py-3 text-xs text-muted-foreground no-print">
@@ -430,18 +656,18 @@ function ResumePreview({ locale, draft }: { locale: Locale; draft: ResumeDraft }
             </div>
             <SectionTitle light>{pick(locale, copy.skills)}</SectionTitle>
             <div className="flex flex-wrap gap-1.5">
-              {skills.map((skill) => <span key={skill} className="rounded bg-white/10 px-2 py-1 text-[10px]">{skill}</span>)}
+              {skills.map((skill) => <span key={skill} className="rounded bg-white/10 px-2 py-1 text-[10px] text-white/80">{skill}</span>)}
             </div>
           </aside>
-          <main className="flex-1 space-y-5 p-6">
+          <main className="flex-1 p-7">
             <section>
               <SectionTitle>{pick(locale, copy.summary)}</SectionTitle>
               <p className="text-xs leading-6 text-muted-foreground">{summary}</p>
             </section>
             <section>
               <SectionTitle>{pick(locale, copy.experience)}</SectionTitle>
-              <ExperienceItem title={draft.targetRole} company={pick(locale, copy.currentCompany)} years="2021 - Present" bullets={copy.bullets.map((bullet) => pick(locale, bullet))} />
-              <ExperienceItem title={pick(locale, copy.previousTitle)} company={pick(locale, copy.previousCompany)} years="2018 - 2021" bullets={copy.previousBullets.map((bullet) => pick(locale, bullet))} />
+              <ExperienceItem title={draft.targetRole} company={pick(locale, copy.currentCompany)} years={draft.experience} bullets={copy.bullets.map((item) => pick(locale, item))} />
+              <ExperienceItem title={pick(locale, copy.previousTitle)} company={pick(locale, copy.previousCompany)} years="2019 - 2022" bullets={copy.previousBullets.map((item) => pick(locale, item))} />
             </section>
             <section>
               <SectionTitle>{pick(locale, copy.projects)}</SectionTitle>
@@ -480,35 +706,43 @@ function ExperienceItem({ title, company, years, bullets }: { title: string; com
 
 function LinkedInPreview({ locale, draft }: { locale: Locale; draft: ResumeDraft }) {
   const copy = studioCopy.linkedin;
-  const skillDelimiter = { en: ", ", ar: "، " }[locale];
-  const skills = draft.skills.split(",").map((skill) => skill.trim()).filter(Boolean).slice(0, 3).join(skillDelimiter);
-  const about = {
-    en: `I build scalable digital products with ${draft.experience} of experience. I focus on turning requirements into production-ready systems, improving performance, and creating maintainable solutions.\n\nSelected impact: ${draft.achievements}`,
-    ar: `أعمل على بناء منتجات رقمية قابلة للتوسع بخبرة ${draft.experience}. أركز على تحويل المتطلبات إلى أنظمة إنتاجية واضحة، وتحسين الأداء، وبناء حلول عملية قابلة للصيانة.\n\nأبرز إنجازاتي: ${draft.achievements}`
-  };
+  const variants = buildLinkedInVariants(draft, locale);
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <Card className="p-6"><h3 className="mb-3 text-sm font-semibold">{pick(locale, copy.headline)}</h3><p className="text-sm">{draft.targetRole} | {skills} | {pick(locale, copy.headlineSuffix)}</p></Card>
-      <Card className="p-6"><h3 className="mb-3 text-sm font-semibold">{pick(locale, copy.about)}</h3><p className="whitespace-pre-line text-sm leading-7 text-muted-foreground">{about[locale]}</p></Card>
-      <Card className="border-primary/20 bg-primary/5 p-5"><h4 className="mb-2 flex items-center gap-2 text-xs font-semibold"><Sparkles className="h-4 w-4 text-primary" />{pick(locale, copy.aiSuggestions)}</h4><ul className="space-y-1 text-xs leading-5 text-muted-foreground"><li>• {pick(locale, copy.suggestionOne)}</li><li>• {pick(locale, copy.suggestionTwo)}</li></ul></Card>
+      {variants.map((variant) => (
+        <Card key={variant.id} className="p-6">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">{pick(locale, variant.title)}</h3>
+            <Badge tone="primary">{pick(locale, copy.headline)}</Badge>
+          </div>
+          <p className="text-sm font-medium">{variant.headline}</p>
+          <h4 className="mb-2 mt-5 text-xs font-semibold text-muted-foreground">{pick(locale, copy.about)}</h4>
+          <p className="whitespace-pre-line text-sm leading-7 text-muted-foreground">{variant.about}</p>
+        </Card>
+      ))}
+      <Card className="border-primary/20 bg-primary/5 p-5">
+        <h4 className="mb-2 flex items-center gap-2 text-xs font-semibold"><Sparkles className="h-4 w-4 text-primary" />{pick(locale, copy.aiSuggestions)}</h4>
+        <ul className="space-y-1 text-xs leading-5 text-muted-foreground"><li>• {pick(locale, copy.suggestionOne)}</li><li>• {pick(locale, copy.suggestionTwo)}</li></ul>
+      </Card>
     </div>
   );
 }
 
-function CoverLetterPreview({ locale, draft }: { locale: Locale; draft: ResumeDraft }) {
+function CoverLetterPreview({ locale, draft, metadata }: { locale: Locale; draft: ResumeDraft; metadata: ApplicationMetadata }) {
   const copy = studioCopy.cover;
+  const company = metadata.targetCompany.trim() || pick(locale, copy.companyPlaceholder);
   const paragraphs = {
     en: [
       pick(locale, copy.greeting),
-      `I am writing to express my interest in the ${draft.targetRole} role. I bring ${draft.experience} of experience building scalable applications, with a focus on ${draft.skills}.`,
-      `Selected impact includes: ${draft.achievements}. I believe this experience can bring clear value to your team.`,
+      `I am writing to express my interest in the ${draft.targetRole} role at ${company}. I bring ${draft.experience} of experience building scalable applications, with a focus on ${draft.skills}.`,
+      `Selected impact includes: ${draft.achievements}. I believe this experience can bring clear value to your team and the needs described in the target role.`,
       `${pick(locale, copy.closing)}\n${draft.fullName}`
     ],
     ar: [
       pick(locale, copy.greeting),
-      `أكتب للتعبير عن اهتمامي بدور ${draft.targetRole}. أمتلك خبرة ${draft.experience} في بناء تطبيقات قابلة للتوسع، مع تركيز على ${draft.skills}.`,
-      `من أبرز إنجازاتي: ${draft.achievements}. أرى أن هذه الخبرة يمكن أن تضيف قيمة واضحة للفريق.`,
+      `أكتب للتعبير عن اهتمامي بدور ${draft.targetRole} لدى ${company}. أمتلك خبرة ${draft.experience} في بناء تطبيقات قابلة للتوسع، مع تركيز على ${draft.skills}.`,
+      `من أبرز إنجازاتي: ${draft.achievements}. أرى أن هذه الخبرة يمكن أن تضيف قيمة واضحة للفريق ومتطلبات الدور المستهدف.`,
       `${pick(locale, copy.closing)}\n${draft.fullName}`
     ]
   };
@@ -516,8 +750,19 @@ function CoverLetterPreview({ locale, draft }: { locale: Locale; draft: ResumeDr
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <Card className="grid gap-4 p-6 sm:grid-cols-2">
-        <label className="text-xs text-muted-foreground">{pick(locale, copy.companyName)}<input className="focus-ring mt-1 h-9 w-full rounded-lg border border-border bg-background px-3 text-sm" placeholder={pick(locale, copy.companyPlaceholder)} /></label>
-        <label className="text-xs text-muted-foreground">{pick(locale, copy.role)}<input className="focus-ring mt-1 h-9 w-full rounded-lg border border-border bg-background px-3 text-sm" defaultValue={draft.targetRole} /></label>
+        <div>
+          <p className="text-xs text-muted-foreground">{pick(locale, copy.companyName)}</p>
+          <p className="mt-1 text-sm font-medium">{company}</p>
+        </div>
+        <div>
+          <p className="text-xs text-muted-foreground">{pick(locale, copy.role)}</p>
+          <p className="mt-1 text-sm font-medium">{draft.targetRole}</p>
+        </div>
+        {metadata.targetJobUrl && (
+          <a href={metadata.targetJobUrl} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-xs text-primary sm:col-span-2">
+            <ExternalLink className="h-3.5 w-3.5" /> {metadata.targetJobUrl}
+          </a>
+        )}
       </Card>
       <Card className="p-6"><div className="space-y-4 whitespace-pre-line text-sm leading-7 text-muted-foreground" dir={getTextDirection(locale)}>{paragraphs[locale].map((paragraph) => <p key={paragraph}>{paragraph}</p>)}</div></Card>
     </div>
@@ -539,6 +784,7 @@ function ATSReview({ locale, draft, atsScore, jobMatch, missingKeywords, scoreBr
   const targetKeywords = useMemo(() => getTargetKeywords(draft), [draft]);
   const weakBullets = useMemo(() => findWeakBullets(draft), [draft]);
   const rewriteExample = useMemo(() => buildRewriteExample(draft, locale), [draft, locale]);
+  const beforeAfter = useMemo(() => buildBeforeAfterSuggestions(draft, locale), [draft, locale]);
   const checklist = [
     { label: pick(locale, copy.checklist[0]), ok: Boolean(draft.fullName && draft.email && draft.phone) },
     { label: pick(locale, copy.checklist[1]), ok: true },
@@ -627,6 +873,25 @@ function ATSReview({ locale, draft, atsScore, jobMatch, missingKeywords, scoreBr
         <div className="mt-4 rounded-lg border border-primary/20 bg-primary/5 p-3">
           <h4 className="mb-2 flex items-center gap-2 text-xs font-semibold"><Sparkles className="h-4 w-4 text-primary" />{pick(locale, copy.rewriteExample)}</h4>
           <p className="text-xs leading-5 text-muted-foreground">{rewriteExample}</p>
+        </div>
+      </Card>
+
+      <Card className="p-6">
+        <h3 className="mb-4 text-sm font-semibold">{pick(locale, copy.beforeAfter)}</h3>
+        <div className="space-y-3">
+          {beforeAfter.map((item) => (
+            <div key={item.id} className="grid gap-3 rounded-xl border border-border bg-background p-3 md:grid-cols-[1fr_1fr]">
+              <div>
+                <Badge tone="muted">{pick(locale, copy.before)}</Badge>
+                <p className="mt-2 text-xs leading-5 text-muted-foreground">{item.before}</p>
+              </div>
+              <div>
+                <Badge tone="success">{pick(locale, copy.after)}</Badge>
+                <p className="mt-2 text-xs leading-5 text-muted-foreground">{item.after}</p>
+                <p className="mt-2 text-[10px] text-primary">{pick(locale, item.reason)}</p>
+              </div>
+            </div>
+          ))}
         </div>
       </Card>
 

@@ -281,6 +281,25 @@ export const studioCopy = {
   assistantName: { en: "AI", ar: "AI" },
   userName: { en: "You", ar: "أنت" },
   savedDraft: { en: "Draft saved locally.", ar: "تم حفظ المسودة محليًا." },
+  versions: {
+    defaultName: { en: "Main resume", ar: "السيرة الأساسية" },
+    duplicateSuffix: { en: "copy", ar: "نسخة" },
+    managerTitle: { en: "Application kit versions", ar: "نسخ ملف التقديم" },
+    managerDescription: { en: "Create a focused resume, cover letter, and LinkedIn angle for each target job.", ar: "أنشئ نسخة مركزة من السيرة وخطاب التقديم وLinkedIn لكل وظيفة مستهدفة." },
+    selectVersion: { en: "Active version", ar: "النسخة النشطة" },
+    versionName: { en: "Version name", ar: "اسم النسخة" },
+    targetCompany: { en: "Target company", ar: "الشركة المستهدفة" },
+    targetJobUrl: { en: "Target job URL", ar: "رابط الوظيفة" },
+    privateNotes: { en: "Private notes", ar: "ملاحظات خاصة" },
+    newVersion: { en: "New version", ar: "نسخة جديدة" },
+    duplicateVersion: { en: "Duplicate", ar: "تكرار" },
+    deleteVersion: { en: "Delete", ar: "حذف" },
+    saved: { en: "All versions saved locally.", ar: "تم حفظ كل النسخ محليًا." },
+    deleteBlocked: { en: "Keep at least one version.", ar: "يجب إبقاء نسخة واحدة على الأقل." },
+    companyPlaceholder: { en: "e.g., Stripe", ar: "مثلاً: شركة تقنية" },
+    jobUrlPlaceholder: { en: "https://company.com/jobs/...", ar: "https://company.com/jobs/..." },
+    notesPlaceholder: { en: "Why this role matters, salary range, recruiter notes...", ar: "سبب أهمية الوظيفة، الراتب المتوقع، ملاحظات مسؤول التوظيف..." }
+  },
   assistantGreeting: {
     en: "Start with any field, then ask ApplyKit AI to improve the selected section. The live preview updates as you edit.",
     ar: "ابدأ بأي حقل، ثم اطلب من ApplyKit AI تحسين القسم المحدد. المعاينة تتحدث أثناء التعديل."
@@ -347,6 +366,9 @@ export const studioCopy = {
     weakBullets: { en: "Weak Bullet Detector", ar: "كاشف النقاط الضعيفة" },
     noWeakBullets: { en: "No weak bullets detected", ar: "لا توجد نقاط ضعيفة واضحة" },
     rewriteExample: { en: "Stronger rewrite pattern", ar: "نمط صياغة أقوى" },
+    beforeAfter: { en: "Before / After Suggestions", ar: "اقتراحات قبل / بعد" },
+    before: { en: "Before", ar: "قبل" },
+    after: { en: "After", ar: "بعد" },
     checklist: [
       { en: "Contact information", ar: "معلومات التواصل" },
       { en: "Professional summary", ar: "ملخص مهني" },
