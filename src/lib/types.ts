@@ -1,5 +1,5 @@
 export type AppLocale = "en" | "ar";
-export type OutputTab = "resume" | "linkedin" | "cover" | "ats";
+export type OutputTab = "resume" | "linkedin" | "cover" | "ats" | "kit";
 export type TemplateCategory = "all" | "ats" | "tech" | "executive" | "creative" | "arabic" | "entry";
 
 export interface LocalizedText {

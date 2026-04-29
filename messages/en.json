@@ -11,7 +11,8 @@
     "faq": "FAQ",
     "start": "Start Building",
     "language": "AR",
-    "theme": "Toggle theme"
+    "theme": "Toggle theme",
+    "pricing": "Pricing"
   },
   "Common": {
     "pageDocumentation": "Quick guide",
@@ -87,7 +88,8 @@
     "emptyPreview": "Answer the interview questions to generate your first draft.",
     "aiError": "AI could not generate this section. Try again.",
     "sourceGemini": "Generated with Gemini API",
-    "sourceLocal": "Generated with local fallback"
+    "sourceLocal": "Generated with local fallback",
+    "kit": "Kit"
   },
   "FAQ": {
     "docGoal": "Answer the objections customers usually have before using an AI resume tool.",
@@ -100,5 +102,17 @@
     "privacy": "Privacy",
     "terms": "Terms",
     "copyright": "© 2026 ApplyKit AI. All rights reserved."
+  },
+  "Pricing": {
+    "title": "Simple pricing for a complete application kit.",
+    "subtitle": "Start free, then upgrade when you need more resume versions, job matching, and export workflows.",
+    "badge": "Pricing",
+    "recommended": "Recommended",
+    "monthly": "/month",
+    "startFree": "Start Free",
+    "choosePro": "Choose Pro",
+    "contactSales": "Contact Team",
+    "comparisonTitle": "What customers care about",
+    "faqTitle": "Pricing questions"
   }
 }

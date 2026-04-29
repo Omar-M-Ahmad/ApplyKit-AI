@@ -10,6 +10,7 @@ const navItems = [
   { href: "/", key: "home" },
   { href: "/studio", key: "studio" },
   { href: "/templates", key: "templates" },
+  { href: "/pricing", key: "pricing" },
   { href: "/results", key: "results" },
   { href: "/faq", key: "faq" }
 ] as const;
@@ -37,7 +38,8 @@ export async function Navbar({ locale }: { locale: Locale }) {
 
         <div className="flex items-center gap-2">
           <LanguageSwitch label={t("language")} />
-          <ThemeToggle label={t("theme")} />          <Link
+          <ThemeToggle label={t("theme")} />
+          <Link
             href="/studio"
             locale={locale}
             className="hidden h-8 items-center rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground transition hover:bg-primary/90 sm:flex"

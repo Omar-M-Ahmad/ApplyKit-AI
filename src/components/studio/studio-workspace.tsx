@@ -28,7 +28,8 @@ import {
   Target,
   Trash2,
   TrendingUp,
-  User
+  User,
+  type LucideIcon
 } from "lucide-react";
 import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
@@ -595,11 +596,12 @@ function OutputPanel({ locale, draft, metadata, activeTab, setActiveTab, atsScor
   scoreBreakdown: ReturnType<typeof getResumeScoreBreakdown>;
 }) {
   const t = useTranslations("Studio");
-  const tabs: { id: OutputTab; label: string; icon: typeof FileText }[] = [
+  const tabs: { id: OutputTab; label: string; icon: LucideIcon }[] = [
     { id: "resume", label: t("resume"), icon: FileText },
     { id: "linkedin", label: t("linkedin"), icon: Linkedin },
     { id: "cover", label: t("cover"), icon: Mail },
-    { id: "ats", label: t("ats"), icon: Shield }
+    { id: "ats", label: t("ats"), icon: Shield },
+    { id: "kit", label: t("kit"), icon: Briefcase }
   ];
 
   return (
@@ -626,6 +628,7 @@ function OutputPanel({ locale, draft, metadata, activeTab, setActiveTab, atsScor
         {activeTab === "linkedin" && <LinkedInPreview locale={locale} draft={draft} />}
         {activeTab === "cover" && <CoverLetterPreview locale={locale} draft={draft} metadata={metadata} />}
         {activeTab === "ats" && <ATSReview locale={locale} draft={draft} atsScore={atsScore} jobMatch={jobMatch} missingKeywords={missingKeywords} scoreBreakdown={scoreBreakdown} />}
+        {activeTab === "kit" && <ApplicationKitPreview locale={locale} draft={draft} metadata={metadata} atsScore={atsScore} jobMatch={jobMatch} missingKeywords={missingKeywords} />}
       </div>
       <div className="border-t border-border px-5 py-3 text-xs text-muted-foreground no-print">
         {t("bottomStatus")} <span className="text-primary">Resume • LinkedIn • Cover Letter • ATS Review</span>
@@ -765,6 +768,66 @@ function CoverLetterPreview({ locale, draft, metadata }: { locale: Locale; draft
         )}
       </Card>
       <Card className="p-6"><div className="space-y-4 whitespace-pre-line text-sm leading-7 text-muted-foreground" dir={getTextDirection(locale)}>{paragraphs[locale].map((paragraph) => <p key={paragraph}>{paragraph}</p>)}</div></Card>
+    </div>
+  );
+}
+
+function ApplicationKitPreview({ locale, draft, metadata, atsScore, jobMatch, missingKeywords }: {
+  locale: Locale;
+  draft: ResumeDraft;
+  metadata: ApplicationMetadata;
+  atsScore: number;
+  jobMatch: number;
+  missingKeywords: string[];
+}) {
+  const copy = studioCopy.kit;
+  const company = metadata.targetCompany.trim() || pick(locale, copy.noCompany);
+  const linkedInVariants = buildLinkedInVariants(draft, locale);
+  const primaryLinkedIn = linkedInVariants[0];
+
+  return (
+    <div className="print-area mx-auto max-w-3xl space-y-4" dir={getTextDirection(locale)}>
+      <Card className="overflow-hidden">
+        <div className="bg-[#071A33] p-6 text-white">
+          <Badge tone="primary" className="bg-white/10 text-white">{pick(locale, copy.title)}</Badge>
+          <h3 className="mt-3 text-2xl font-bold">{draft.targetRole}</h3>
+          <p className="mt-2 text-sm leading-6 text-white/70">{pick(locale, copy.subtitle)}</p>
+        </div>
+        <div className="grid gap-4 p-6 md:grid-cols-2">
+          <KitBlock title={pick(locale, copy.target)}>
+            <p>{company}</p>
+            <p className="text-muted-foreground">{metadata.targetJobUrl || pick(locale, copy.noJobUrl)}</p>
+          </KitBlock>
+          <KitBlock title={pick(locale, copy.resumeReadiness)}>
+            <p>{pick(locale, copy.atsLabel)}: {atsScore}/100</p>
+            <p className="text-muted-foreground">{pick(locale, copy.jobMatchLabel)}: {jobMatch}% • {pick(locale, copy.missingLabel)}: {missingKeywords.length}</p>
+          </KitBlock>
+          <KitBlock title={pick(locale, copy.linkedinAngle)}>
+            <p>{primaryLinkedIn?.headline}</p>
+            <p className="text-muted-foreground">{draft.linkedin}</p>
+          </KitBlock>
+          <KitBlock title={pick(locale, copy.coverLetter)}>
+            <p>{draft.fullName}</p>
+            <p className="text-muted-foreground">{draft.email} • {draft.phone}</p>
+          </KitBlock>
+        </div>
+      </Card>
+
+      <Card className="p-6">
+        <h4 className="mb-4 text-sm font-semibold">{pick(locale, copy.nextActions)}</h4>
+        <ul className="space-y-2 text-sm leading-6 text-muted-foreground">
+          {copy.actions.map((action) => <li key={pick(locale, action)}>• {pick(locale, action)}</li>)}
+        </ul>
+      </Card>
+    </div>
+  );
+}
+
+function KitBlock({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="rounded-xl border border-border bg-background p-4 text-sm leading-6">
+      <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</h4>
+      <div className="space-y-1">{children}</div>
     </div>
   );
 }

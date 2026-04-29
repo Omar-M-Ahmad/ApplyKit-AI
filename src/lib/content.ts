@@ -382,5 +382,86 @@ export const studioCopy = {
       { en: "Add missing keywords inside natural context.", ar: "أدخل الكلمات المفقودة داخل سياق طبيعي." },
       { en: "Reduce generic phrases and add clear outcomes.", ar: "قلل العبارات العامة وزد نتائج واضحة." }
     ]
+  },
+  kit: {
+    title: { en: "Application Kit", ar: "حزمة التقديم" },
+    subtitle: { en: "A per-job package with resume readiness, LinkedIn angle, cover letter, and next actions.", ar: "حزمة لكل وظيفة تشمل جاهزية السيرة، زاوية LinkedIn، خطاب التقديم، والخطوات التالية." },
+    target: { en: "Target", ar: "الهدف" },
+    resumeReadiness: { en: "Resume readiness", ar: "جاهزية السيرة" },
+    linkedinAngle: { en: "LinkedIn angle", ar: "زاوية LinkedIn" },
+    coverLetter: { en: "Cover letter", ar: "خطاب التقديم" },
+    nextActions: { en: "Next actions", ar: "الخطوات التالية" },
+    noCompany: { en: "Target company not set", ar: "لم يتم تحديد الشركة" },
+    noJobUrl: { en: "Job URL not added", ar: "لم يتم إضافة رابط الوظيفة" },
+    atsLabel: { en: "ATS", ar: "ATS" },
+    jobMatchLabel: { en: "Job match", ar: "تطابق الوظيفة" },
+    missingLabel: { en: "Missing", ar: "مفقودة" },
+    actions: [
+      { en: "Review missing keywords before exporting.", ar: "راجع الكلمات المفتاحية المفقودة قبل التصدير." },
+      { en: "Print the Resume tab for the clean PDF version.", ar: "اطبع تبويب السيرة للحصول على نسخة PDF نظيفة." },
+      { en: "Use the Cover Letter tab for the company-specific message.", ar: "استخدم تبويب خطاب التقديم للرسالة المخصصة للشركة." },
+      { en: "Save this version before creating another job-specific copy.", ar: "احفظ هذه النسخة قبل إنشاء نسخة مخصصة لوظيفة أخرى." }
+    ]
   }
 };
+
+export const pricingPageCopy = {
+  eyebrow: { en: "Built for real applications", ar: "مصمم للتقديم الحقيقي" },
+  intro: { en: "Keep the offer simple: a useful free workspace, a focused Pro tier, and a team option when you add accounts later.", ar: "اجعل العرض بسيطًا: مساحة مجانية مفيدة، خطة Pro مركزة، وخيار فريق عند إضافة الحسابات لاحقًا." },
+  customerPriorities: [
+    { en: "Resume versions per target job", ar: "نسخ سيرة لكل وظيفة" },
+    { en: "ATS and job-description matching", ar: "مطابقة ATS ووصف الوظيفة" },
+    { en: "Cover letter and LinkedIn output", ar: "خطاب تقديم ومخرجات LinkedIn" },
+    { en: "Clean PDF-ready export", ar: "تصدير PDF نظيف" }
+  ],
+  faqs: [
+    { q: { en: "Can users start without paying?", ar: "هل يمكن البدء بدون دفع؟" }, a: { en: "Yes. The free plan should let users build one useful application kit before upgrading.", ar: "نعم. الخطة المجانية يجب أن تسمح ببناء حزمة تقديم مفيدة واحدة قبل الترقية." } },
+    { q: { en: "When should Pro be offered?", ar: "متى تظهر قيمة Pro؟" }, a: { en: "When users need multiple versions, better job matching, and repeat exports for several applications.", ar: "عندما يحتاج المستخدم نسخًا متعددة، مطابقة أقوى، وتصديرًا متكررًا لعدة وظائف." } },
+    { q: { en: "Should the product guarantee hiring?", ar: "هل يجب ضمان التوظيف؟" }, a: { en: "No. Promise stronger presentation and better alignment, not guaranteed interviews or offers.", ar: "لا. اضمن تحسين العرض والملاءمة، وليس مقابلات أو عروض عمل مؤكدة." } }
+  ]
+};
+
+export const pricingPlans = [
+  {
+    id: "free",
+    name: { en: "Free", ar: "مجاني" },
+    price: "$0",
+    description: { en: "For building one focused application kit.", ar: "لبناء حزمة تقديم واحدة مركزة." },
+    ctaKey: "startFree",
+    highlighted: false,
+    features: [
+      { en: "1 resume version", ar: "نسخة سيرة واحدة" },
+      { en: "AI interview workspace", ar: "مساحة مقابلة AI" },
+      { en: "Basic ATS review", ar: "مراجعة ATS أساسية" },
+      { en: "Browser PDF export", ar: "تصدير PDF من المتصفح" }
+    ]
+  },
+  {
+    id: "pro",
+    name: { en: "Pro", ar: "Pro" },
+    price: "$9",
+    description: { en: "For applying to multiple roles with stronger matching.", ar: "للتقديم على عدة وظائف مع مطابقة أقوى." },
+    ctaKey: "choosePro",
+    highlighted: true,
+    features: [
+      { en: "Unlimited local resume versions", ar: "نسخ محلية غير محدودة للسيرة" },
+      { en: "Per-job application kits", ar: "حزمة لكل وظيفة" },
+      { en: "Keyword and weak-bullet insights", ar: "تحليل الكلمات والنقاط الضعيفة" },
+      { en: "LinkedIn and cover letter variants", ar: "نسخ LinkedIn وخطاب تقديم" }
+    ]
+  },
+  {
+    id: "team",
+    name: { en: "Career Team", ar: "فريق مهني" },
+    price: "$29",
+    description: { en: "For coaches, bootcamps, or small career teams later.", ar: "للمدربين أو المعسكرات أو فرق التوظيف لاحقًا." },
+    ctaKey: "contactSales",
+    highlighted: false,
+    features: [
+      { en: "Shared review workflow", ar: "سير مراجعة مشترك" },
+      { en: "Candidate progress overview", ar: "نظرة على تقدم المرشحين" },
+      { en: "Team templates", ar: "قوالب للفريق" },
+      { en: "Future database-backed accounts", ar: "حسابات مدعومة بقاعدة بيانات لاحقًا" }
+    ]
+  }
+];

@@ -76,7 +76,7 @@ pnpm build
 
 ## Notes
 
-- Every page includes a visible documentation block at the top.
+- Page documentation is kept in code comments; user-facing helper copy stays product-focused.
 - Code comments are written in English.
 - Arabic uses RTL layout and Tajawal font.
 - English uses LTR layout and Inter font.
@@ -115,6 +115,26 @@ Added:
 - Before / After ATS suggestions.
 - Studio container width aligned with the main navbar (`max-w-7xl`).
 - App favicon/icon.
+
+Recommended checks:
+
+```bash
+pnpm typecheck
+pnpm build
+```
+
+## Phase 3B — Pricing & Export-ready Kit Output
+
+This phase completes the commercial MVP layer around Phase 3A.
+
+Added:
+
+- Pricing page at `/en/pricing` and `/ar/pricing`.
+- Pricing link in the navbar, footer, and sitemap.
+- New Studio output tab: `Kit` / `الحزمة`.
+- Export-ready application kit summary for the active job version.
+- Cleaner print behavior that focuses the browser PDF export on the active `.print-area`.
+- Removed the unused `PageDoc` UI component to keep page documentation inside code comments only.
 
 Recommended checks:
 
