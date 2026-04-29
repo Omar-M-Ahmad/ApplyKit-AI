@@ -40,7 +40,9 @@ import { Progress } from "@/components/ui/progress";
 import type { Locale } from "@/i18n/routing";
 import { interviewQuestions, studioCopy } from "@/lib/content";
 import {
+  buildApplicationKitText,
   buildBeforeAfterSuggestions,
+  buildCoverLetterParagraphs,
   buildLinkedInVariants,
   buildRewriteExample,
   buildSummary,
@@ -216,6 +218,27 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
     window.print();
   }
 
+  function exportApplicationKit() {
+    const kitText = buildApplicationKitText({
+      draft,
+      metadata,
+      locale,
+      atsScore,
+      jobMatch,
+      missingKeywords
+    });
+    const blob = new Blob([kitText], { type: "text/plain;charset=utf-8" });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${sanitizeFileName(activeVersion?.name || draft.targetRole)}-application-kit.txt`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+    setSaveStatus(pick(locale, studioCopy.versions.exported));
+  }
+
   function goToNextQuestion(sectionId: keyof ResumeDraft) {
     const currentIndex = interviewQuestions.findIndex((question) => question.id === sectionId);
     const nextQuestion = interviewQuestions[currentIndex + 1];
@@ -273,9 +296,11 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
         missingCount={missingKeywords.length}
         onSave={saveDraft}
         onPrint={printPage}
+        onExportKit={exportApplicationKit}
         saveLabel={common("saveDraft")}
         printLabel={common("print")}
         exportLabel={common("exportPdf")}
+        exportKitLabel={pick(locale, studioCopy.versions.exportKit)}
       />
 
       <VersionManager
@@ -328,7 +353,7 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
   );
 }
 
-function TopWorkspaceBar({ locale, progress, atsScore, jobMatch, missingCount, onSave, onPrint, saveLabel, printLabel, exportLabel }: {
+function TopWorkspaceBar({ locale, progress, atsScore, jobMatch, missingCount, onSave, onPrint, onExportKit, saveLabel, printLabel, exportLabel, exportKitLabel }: {
   locale: Locale;
   progress: number;
   atsScore: number;
@@ -336,9 +361,11 @@ function TopWorkspaceBar({ locale, progress, atsScore, jobMatch, missingCount, o
   missingCount: number;
   onSave: () => void;
   onPrint: () => void;
+  onExportKit: () => void;
   saveLabel: string;
   printLabel: string;
   exportLabel: string;
+  exportKitLabel: string;
 }) {
   const t = useTranslations("Studio");
   const steps = [t("stepInterview"), t("stepOptimize"), t("stepFinalize")];
@@ -360,6 +387,7 @@ function TopWorkspaceBar({ locale, progress, atsScore, jobMatch, missingCount, o
         <Button type="button" variant="secondary" size="sm" onClick={onSave}><Save className="h-3.5 w-3.5" /> {saveLabel}</Button>
         <Button type="button" variant="secondary" size="sm" onClick={onPrint}><Printer className="h-3.5 w-3.5" /> {printLabel}</Button>
         <Button type="button" size="sm" onClick={onPrint}><Download className="h-3.5 w-3.5" /> {exportLabel}</Button>
+        <Button type="button" variant="secondary" size="sm" onClick={onExportKit}><FileText className="h-3.5 w-3.5" /> {exportKitLabel}</Button>
       </div>
       <span className="sr-only">{locale}</span>
       <span className="sr-only">{progress}</span>
@@ -614,11 +642,21 @@ function OutputPanel({ locale, draft, metadata, activeTab, setActiveTab, atsScor
             <span>{t("autoUpdated")}</span>
           </div>
         </div>
-        <div className="flex gap-1 rounded-lg bg-secondary p-1">
+        <div className="studio-tabs-scroll flex max-w-full gap-1 overflow-x-auto rounded-lg bg-secondary p-1" role="tablist" aria-label={t("livePreview")}>
           {tabs.map((tab) => (
-            <button key={tab.id} type="button" onClick={() => setActiveTab(tab.id)} className={cn("focus-ring flex h-9 flex-1 items-center justify-center gap-1.5 rounded-md px-3 text-xs font-medium transition", activeTab === tab.id ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
-              <tab.icon className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{tab.label}</span>
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={cn(
+                "focus-ring flex h-9 min-w-max shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 text-xs font-medium transition sm:min-w-24",
+                activeTab === tab.id ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <tab.icon className="h-3.5 w-3.5 shrink-0" />
+              <span className="whitespace-nowrap">{tab.label}</span>
             </button>
           ))}
         </div>
@@ -631,7 +669,7 @@ function OutputPanel({ locale, draft, metadata, activeTab, setActiveTab, atsScor
         {activeTab === "kit" && <ApplicationKitPreview locale={locale} draft={draft} metadata={metadata} atsScore={atsScore} jobMatch={jobMatch} missingKeywords={missingKeywords} />}
       </div>
       <div className="border-t border-border px-5 py-3 text-xs text-muted-foreground no-print">
-        {t("bottomStatus")} <span className="text-primary">Resume • LinkedIn • Cover Letter • ATS Review</span>
+        {t("bottomStatus")} <span className="text-primary">{tabs.map((tab) => tab.label).join(" • ")}</span>
       </div>
     </Card>
   );
@@ -735,20 +773,7 @@ function LinkedInPreview({ locale, draft }: { locale: Locale; draft: ResumeDraft
 function CoverLetterPreview({ locale, draft, metadata }: { locale: Locale; draft: ResumeDraft; metadata: ApplicationMetadata }) {
   const copy = studioCopy.cover;
   const company = metadata.targetCompany.trim() || pick(locale, copy.companyPlaceholder);
-  const paragraphs = {
-    en: [
-      pick(locale, copy.greeting),
-      `I am writing to express my interest in the ${draft.targetRole} role at ${company}. I bring ${draft.experience} of experience building scalable applications, with a focus on ${draft.skills}.`,
-      `Selected impact includes: ${draft.achievements}. I believe this experience can bring clear value to your team and the needs described in the target role.`,
-      `${pick(locale, copy.closing)}\n${draft.fullName}`
-    ],
-    ar: [
-      pick(locale, copy.greeting),
-      `أكتب للتعبير عن اهتمامي بدور ${draft.targetRole} لدى ${company}. أمتلك خبرة ${draft.experience} في بناء تطبيقات قابلة للتوسع، مع تركيز على ${draft.skills}.`,
-      `من أبرز إنجازاتي: ${draft.achievements}. أرى أن هذه الخبرة يمكن أن تضيف قيمة واضحة للفريق ومتطلبات الدور المستهدف.`,
-      `${pick(locale, copy.closing)}\n${draft.fullName}`
-    ]
-  };
+  const paragraphs = buildCoverLetterParagraphs(draft, metadata, locale);
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
@@ -767,7 +792,7 @@ function CoverLetterPreview({ locale, draft, metadata }: { locale: Locale; draft
           </a>
         )}
       </Card>
-      <Card className="p-6"><div className="space-y-4 whitespace-pre-line text-sm leading-7 text-muted-foreground" dir={getTextDirection(locale)}>{paragraphs[locale].map((paragraph) => <p key={paragraph}>{paragraph}</p>)}</div></Card>
+      <Card className="p-6"><div className="space-y-4 whitespace-pre-line text-sm leading-7 text-muted-foreground" dir={getTextDirection(locale)}>{paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}</div></Card>
     </div>
   );
 }
@@ -980,4 +1005,9 @@ function MetricBar({ label, value }: { label: string; value: number }) {
       <Progress value={value} />
     </div>
   );
+}
+
+function sanitizeFileName(value: string) {
+  const clean = value.trim().replace(/[^a-z0-9\u0600-\u06FF-_]+/gi, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").toLowerCase();
+  return clean || "applykit";
 }

@@ -166,3 +166,11 @@ html[dir="rtl"] body {
     background: #ffffff !important;
   }
 }
+
+.studio-tabs-scroll {
+  scrollbar-width: none;
+}
+
+.studio-tabs-scroll::-webkit-scrollbar {
+  display: none;
+}

@@ -317,6 +317,103 @@ export function buildLinkedInVariants(draft: ResumeDraft, locale: "en" | "ar"): 
   ];
 }
 
+export function buildCoverLetterParagraphs(draft: ResumeDraft, metadata: ApplicationMetadata, locale: "en" | "ar") {
+  const company = metadata.targetCompany.trim() || (locale === "ar" ? "الشركة المستهدفة" : "the target company");
+
+  if (locale === "ar") {
+    return [
+      "عزيزي مدير التوظيف،",
+      `أكتب للتعبير عن اهتمامي بدور ${draft.targetRole} لدى ${company}. أمتلك خبرة ${draft.experience} في بناء تطبيقات قابلة للتوسع، مع تركيز على ${draft.skills}.`,
+      `من أبرز إنجازاتي: ${draft.achievements}. أرى أن هذه الخبرة يمكن أن تضيف قيمة واضحة للفريق ومتطلبات الدور المستهدف.`,
+      `أطيب التحيات،\n${draft.fullName}`
+    ];
+  }
+
+  return [
+    "Dear Hiring Manager,",
+    `I am writing to express my interest in the ${draft.targetRole} role at ${company}. I bring ${draft.experience} of experience building scalable applications, with a focus on ${draft.skills}.`,
+    `Selected impact includes: ${draft.achievements}. I believe this experience can bring clear value to your team and the needs described in the target role.`,
+    `Best regards,\n${draft.fullName}`
+  ];
+}
+
+export function buildApplicationKitText({
+  draft,
+  metadata,
+  locale,
+  atsScore,
+  jobMatch,
+  missingKeywords
+}: {
+  draft: ResumeDraft;
+  metadata: ApplicationMetadata;
+  locale: "en" | "ar";
+  atsScore: number;
+  jobMatch: number;
+  missingKeywords: string[];
+}) {
+  const labels = locale === "ar"
+    ? {
+        title: "حزمة التقديم",
+        company: "الشركة المستهدفة",
+        jobUrl: "رابط الوظيفة",
+        candidate: "المرشح",
+        role: "الدور المستهدف",
+        contact: "التواصل",
+        ats: "درجة ATS",
+        match: "تطابق الوظيفة",
+        missing: "الكلمات المفقودة",
+        summary: "الملخص المهني",
+        linkedin: "اقتراح LinkedIn",
+        cover: "خطاب التقديم",
+        notes: "ملاحظات خاصة"
+      }
+    : {
+        title: "Application Kit",
+        company: "Target company",
+        jobUrl: "Job URL",
+        candidate: "Candidate",
+        role: "Target role",
+        contact: "Contact",
+        ats: "ATS score",
+        match: "Job match",
+        missing: "Missing keywords",
+        summary: "Professional summary",
+        linkedin: "LinkedIn suggestion",
+        cover: "Cover letter",
+        notes: "Private notes"
+      };
+
+  const linkedin = buildLinkedInVariants(draft, locale)[0];
+  const coverLetter = buildCoverLetterParagraphs(draft, metadata, locale).join("\n\n");
+  const missing = missingKeywords.length ? missingKeywords.join(", ") : (locale === "ar" ? "لا توجد فجوات أساسية" : "No critical gaps");
+
+  return [
+    labels.title,
+    "= ".repeat(Math.max(8, labels.title.length)).trim(),
+    `${labels.company}: ${metadata.targetCompany || (locale === "ar" ? "غير محددة" : "Not set")}`,
+    `${labels.jobUrl}: ${metadata.targetJobUrl || (locale === "ar" ? "غير مضاف" : "Not added")}`,
+    `${labels.candidate}: ${draft.fullName}`,
+    `${labels.role}: ${draft.targetRole}`,
+    `${labels.contact}: ${draft.email} | ${draft.phone} | ${draft.linkedin}`,
+    `${labels.ats}: ${atsScore}/100`,
+    `${labels.match}: ${jobMatch}%`,
+    `${labels.missing}: ${missing}`,
+    "",
+    `## ${labels.summary}`,
+    buildSummary(draft, locale),
+    "",
+    `## ${labels.linkedin}`,
+    linkedin ? `${linkedin.headline}\n\n${linkedin.about}` : "",
+    "",
+    `## ${labels.cover}`,
+    coverLetter,
+    "",
+    `## ${labels.notes}`,
+    metadata.privateNotes || (locale === "ar" ? "لا توجد ملاحظات." : "No notes.")
+  ].join("\n");
+}
+
 export function buildSummary(draft: ResumeDraft, locale: "en" | "ar") {
   const summaries = {
     en: `${draft.targetRole} with ${draft.experience} of experience building scalable products across ${draft.skills}. Strong record of turning product requirements into production-ready systems, improving performance, and creating maintainable solutions.`,

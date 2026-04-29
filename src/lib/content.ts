@@ -295,6 +295,8 @@ export const studioCopy = {
     duplicateVersion: { en: "Duplicate", ar: "تكرار" },
     deleteVersion: { en: "Delete", ar: "حذف" },
     saved: { en: "All versions saved locally.", ar: "تم حفظ كل النسخ محليًا." },
+    exported: { en: "Application kit exported as a text file.", ar: "تم تصدير حزمة التقديم كملف نصي." },
+    exportKit: { en: "Export kit", ar: "تصدير الحزمة" },
     deleteBlocked: { en: "Keep at least one version.", ar: "يجب إبقاء نسخة واحدة على الأقل." },
     companyPlaceholder: { en: "e.g., Stripe", ar: "مثلاً: شركة تقنية" },
     jobUrlPlaceholder: { en: "https://company.com/jobs/...", ar: "https://company.com/jobs/..." },

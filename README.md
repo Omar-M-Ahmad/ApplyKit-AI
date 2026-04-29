@@ -142,3 +142,23 @@ Recommended checks:
 pnpm typecheck
 pnpm build
 ```
+
+## Phase 4A — Export UX & Studio Tabs Polish
+
+This phase improves the Studio workspace without changing the visual identity heavily.
+
+Added:
+
+- Stable, scrollable Studio output tabs so Arabic and English labels do not stack or overlap.
+- Accessible tab semantics (`role="tablist"`, `role="tab"`, `aria-selected`).
+- One-click text export for the full per-job application kit.
+- Shared cover-letter generation logic between the Cover Letter tab and exported kit.
+- Local export status feedback after generating the application kit file.
+- Removed leftover unused PageDoc component from the UI layer.
+
+Recommended checks:
+
+```bash
+pnpm typecheck
+pnpm build
+```
