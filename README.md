@@ -194,3 +194,24 @@ pnpm build
 - Persisted the selected template in localStorage and connected it to the Studio resume preview.
 - Added a template selector inside the Application Kit version manager.
 - Introduced reusable resume template rendering through `ResumeTemplatePreview`.
+
+## Phase 5A — Local Application Dashboard
+
+This phase adds the first account-ready product layer without introducing Auth or a database yet.
+
+Added:
+
+- New `/en/dashboard` and `/ar/dashboard` pages for saved application kits.
+- Dashboard link in the navbar, footer, and sitemap.
+- Local resume-version overview with version count, average ATS score, and best job match.
+- Per-version cards showing target role, target company, selected template, ATS score, missing keywords, and last updated date.
+- “Continue editing” action that opens the selected version directly in Studio.
+- “Export kit” action from the dashboard using the same application-kit export logic as Studio.
+- Active resume-version persistence through `applykit-active-resume-version` so Dashboard and Studio stay connected.
+
+Recommended checks:
+
+```bash
+pnpm typecheck
+pnpm build
+```

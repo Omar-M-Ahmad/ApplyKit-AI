@@ -16,6 +16,7 @@ import type {
 export const RESUME_VERSIONS_STORAGE_KEY = "applykit-resume-versions";
 export const LEGACY_DRAFT_STORAGE_KEY = "applykit-draft";
 export const SELECTED_TEMPLATE_STORAGE_KEY = "applykit-selected-template";
+export const ACTIVE_RESUME_VERSION_STORAGE_KEY = "applykit-active-resume-version";
 export const DEFAULT_TEMPLATE_ID: ResumeTemplateId = "modern-tech";
 
 export const defaultDraft: ResumeDraft = interviewQuestions.reduce((acc, question) => {

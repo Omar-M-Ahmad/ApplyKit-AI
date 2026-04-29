@@ -10,6 +10,7 @@ const navItems = [
   { href: "/", key: "home" },
   { href: "/studio", key: "studio" },
   { href: "/templates", key: "templates" },
+  { href: "/dashboard", key: "dashboard" },
   { href: "/pricing", key: "pricing" },
   { href: "/results", key: "results" },
   { href: "/faq", key: "faq" }

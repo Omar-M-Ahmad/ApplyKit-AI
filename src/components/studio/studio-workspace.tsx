@@ -66,6 +66,7 @@ import {
   normalizeResumeVersions,
   RESUME_VERSIONS_STORAGE_KEY,
   SELECTED_TEMPLATE_STORAGE_KEY,
+  ACTIVE_RESUME_VERSION_STORAGE_KEY,
   normalizeTemplateId
 } from "@/lib/resume";
 import type { AiChatResponse, ApplicationMetadata, ChatMessage, JobMatchAnalysis, OutputTab, ResumeDraft, ResumeTemplateId, ResumeVersion } from "@/lib/types";
@@ -122,12 +123,15 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
     const storedVersions = window.localStorage.getItem(RESUME_VERSIONS_STORAGE_KEY);
     const legacyDraft = window.localStorage.getItem(LEGACY_DRAFT_STORAGE_KEY);
     const storedTemplateId = normalizeTemplateId(window.localStorage.getItem(SELECTED_TEMPLATE_STORAGE_KEY));
+    const storedActiveVersionId = window.localStorage.getItem(ACTIVE_RESUME_VERSION_STORAGE_KEY);
 
     if (storedVersions) {
       try {
         const parsedVersions = normalizeResumeVersions(JSON.parse(storedVersions), pick(locale, studioCopy.versions.defaultName));
-        setVersions(parsedVersions.map((version) => ({ ...version, metadata: { ...version.metadata, selectedTemplateId: version.metadata.selectedTemplateId || storedTemplateId } })));
-        setActiveVersionId(parsedVersions[0].id);
+        const preparedVersions = parsedVersions.map((version) => ({ ...version, metadata: { ...version.metadata, selectedTemplateId: version.metadata.selectedTemplateId || storedTemplateId } }));
+        const activeFromStorage = preparedVersions.find((version) => version.id === storedActiveVersionId);
+        setVersions(preparedVersions);
+        setActiveVersionId(activeFromStorage?.id || preparedVersions[0].id);
         return;
       } catch {
         // Fall through to the legacy migration path.
@@ -153,6 +157,12 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
     setVersions([initial]);
     setActiveVersionId(initial.id);
   }, [locale]);
+
+  useEffect(() => {
+    if (activeVersionId) {
+      window.localStorage.setItem(ACTIVE_RESUME_VERSION_STORAGE_KEY, activeVersionId);
+    }
+  }, [activeVersionId]);
 
   function updateField(id: keyof ResumeDraft, value: string) {
     updateActiveVersion((version) => ({
@@ -224,6 +234,7 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
     window.localStorage.setItem(RESUME_VERSIONS_STORAGE_KEY, JSON.stringify(normalizedVersions));
     window.localStorage.setItem(LEGACY_DRAFT_STORAGE_KEY, JSON.stringify(draft));
     window.localStorage.setItem(SELECTED_TEMPLATE_STORAGE_KEY, metadata.selectedTemplateId);
+    window.localStorage.setItem(ACTIVE_RESUME_VERSION_STORAGE_KEY, activeVersionId);
     setSaveStatus(pick(locale, studioCopy.versions.saved));
   }
 

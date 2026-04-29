@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-const routes = ["", "/studio", "/templates", "/pricing", "/results", "/faq", "/privacy", "/terms"];
+const routes = ["", "/studio", "/templates", "/dashboard", "/pricing", "/results", "/faq", "/privacy", "/terms"];
 const locales = ["en", "ar"];
 
 export default function sitemap(): MetadataRoute.Sitemap {
