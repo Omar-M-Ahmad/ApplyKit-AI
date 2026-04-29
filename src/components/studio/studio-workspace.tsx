@@ -31,7 +31,7 @@ import {
   User,
   type LucideIcon
 } from "lucide-react";
-import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -72,6 +72,7 @@ import {
 import type { AiChatResponse, ApplicationMetadata, ChatMessage, JobMatchAnalysis, OutputTab, ResumeDraft, ResumeTemplateId, ResumeVersion } from "@/lib/types";
 import { getTextDirection, pick } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { exportApplicationKitPdf, exportCoverLetterPdf, exportResumePdf } from "@/lib/pdf-export";
 
 interface AuthUser {
   id: string;
@@ -113,6 +114,9 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [cloudStatus, setCloudStatus] = useState<"local" | "account">("local");
   const [isCloudSaving, setIsCloudSaving] = useState(false);
+  const [hasLoadedVersions, setHasLoadedVersions] = useState(false);
+  const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastSyncedPayloadRef = useRef("");
   const [isPending, startTransition] = useTransition();
 
   const activeVersion = useMemo(() => versions.find((version) => version.id === activeVersionId) || versions[0], [activeVersionId, versions]);
@@ -141,6 +145,7 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
         const activeFromStorage = preparedVersions.find((version) => version.id === storedActiveVersionId);
         setVersions(preparedVersions);
         setActiveVersionId(activeFromStorage?.id || preparedVersions[0].id);
+        setHasLoadedVersions(true);
         return;
       } catch {
         // Fall through to the legacy migration path.
@@ -156,6 +161,7 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
         });
         setVersions([migrated]);
         setActiveVersionId(migrated.id);
+        setHasLoadedVersions(true);
         return;
       } catch {
         // Fall through to the default version path.
@@ -165,6 +171,7 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
     const initial = createResumeVersion({ name: pick(locale, studioCopy.versions.defaultName), metadata: { selectedTemplateId: storedTemplateId } });
     setVersions([initial]);
     setActiveVersionId(initial.id);
+    setHasLoadedVersions(true);
   }, [locale]);
 
   useEffect(() => {
@@ -178,20 +185,22 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
 
         if (!mounted || !user) return;
 
+        const versionsResponse = await fetch("/api/resume-versions");
+        const versionsData = versionsResponse.ok ? await versionsResponse.json().catch(() => ({})) : {};
+        const rawAccountVersions = Array.isArray(versionsData.versions) ? versionsData.versions : [];
+        const accountVersions = rawAccountVersions.length ? normalizeResumeVersions(rawAccountVersions, pick(locale, studioCopy.versions.defaultName)) : [];
+
+        if (!mounted) return;
+
+        if (accountVersions.length) {
+          const storedActiveVersionId = window.localStorage.getItem(ACTIVE_RESUME_VERSION_STORAGE_KEY);
+          const activeFromAccount = accountVersions.find((version) => version.id === storedActiveVersionId);
+          setVersions(accountVersions);
+          setActiveVersionId(activeFromAccount?.id || accountVersions[0].id);
+        }
+
         setAuthUser(user);
         setCloudStatus("account");
-
-        const versionsResponse = await fetch("/api/resume-versions");
-        if (!versionsResponse.ok) return;
-
-        const versionsData = await versionsResponse.json().catch(() => ({}));
-        const accountVersions = normalizeResumeVersions(versionsData.versions || [], pick(locale, studioCopy.versions.defaultName));
-        if (!mounted || !accountVersions.length) return;
-
-        const storedActiveVersionId = window.localStorage.getItem(ACTIVE_RESUME_VERSION_STORAGE_KEY);
-        const activeFromAccount = accountVersions.find((version) => version.id === storedActiveVersionId);
-        setVersions(accountVersions);
-        setActiveVersionId(activeFromAccount?.id || accountVersions[0].id);
       } catch {
         // Keep local-only mode when auth or the database is not configured.
       }
@@ -209,6 +218,26 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
       window.localStorage.setItem(ACTIVE_RESUME_VERSION_STORAGE_KEY, activeVersionId);
     }
   }, [activeVersionId]);
+
+  useEffect(() => {
+    if (!hasLoadedVersions || !versions.length) return;
+
+    writeVersionsToLocalStorage(versions);
+
+    if (autosaveTimerRef.current) {
+      clearTimeout(autosaveTimerRef.current);
+    }
+
+    autosaveTimerRef.current = setTimeout(() => {
+      void persistVersions(versions, { manual: false, updateStateFromServer: false });
+    }, authUser ? 900 : 0);
+
+    return () => {
+      if (autosaveTimerRef.current) {
+        clearTimeout(autosaveTimerRef.current);
+      }
+    };
+  }, [versions, activeVersionId, authUser, hasLoadedVersions]);
 
   function updateField(id: keyof ResumeDraft, value: string) {
     updateActiveVersion((version) => ({
@@ -269,22 +298,38 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
     setSaveStatus("");
   }
 
-  async function saveDraft() {
-    const normalizedVersions = versions.map((version) => ({
+  function normalizeVersionsForSave(input: ResumeVersion[]) {
+    return input.map((version) => ({
       ...version,
       name: version.name.trim() || pick(locale, studioCopy.versions.defaultName),
       draft: normalizeResumeDraft(version.draft),
       metadata: { ...emptyApplicationMetadata, ...version.metadata, selectedTemplateId: normalizeTemplateId(version.metadata.selectedTemplateId) }
     }));
+  }
+
+  function writeVersionsToLocalStorage(input: ResumeVersion[]) {
+    const normalizedVersions = normalizeVersionsForSave(input);
+    const active = normalizedVersions.find((version) => version.id === activeVersionId) || normalizedVersions[0];
 
     window.localStorage.setItem(RESUME_VERSIONS_STORAGE_KEY, JSON.stringify(normalizedVersions));
-    window.localStorage.setItem(LEGACY_DRAFT_STORAGE_KEY, JSON.stringify(draft));
-    window.localStorage.setItem(SELECTED_TEMPLATE_STORAGE_KEY, metadata.selectedTemplateId);
-    window.localStorage.setItem(ACTIVE_RESUME_VERSION_STORAGE_KEY, activeVersionId);
+    window.localStorage.setItem(LEGACY_DRAFT_STORAGE_KEY, JSON.stringify(active?.draft || defaultDraft));
+    window.localStorage.setItem(SELECTED_TEMPLATE_STORAGE_KEY, active?.metadata.selectedTemplateId || "modern-tech");
+    if (activeVersionId) window.localStorage.setItem(ACTIVE_RESUME_VERSION_STORAGE_KEY, activeVersionId);
+
+    return normalizedVersions;
+  }
+
+  async function persistVersions(input: ResumeVersion[], options: { manual: boolean; updateStateFromServer: boolean }) {
+    const normalizedVersions = writeVersionsToLocalStorage(input);
+    const payload = JSON.stringify({ versions: normalizedVersions });
 
     if (!authUser) {
       setCloudStatus("local");
-      setSaveStatus(pick(locale, studioCopy.versions.saved));
+      if (options.manual) setSaveStatus(pick(locale, studioCopy.versions.saved));
+      return;
+    }
+
+    if (!options.manual && payload === lastSyncedPayloadRef.current) {
       return;
     }
 
@@ -293,26 +338,53 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
       const response = await fetch("/api/resume-versions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ versions: normalizedVersions })
+        body: payload
       });
 
       if (!response.ok) throw new Error("Cloud sync failed");
 
+      lastSyncedPayloadRef.current = payload;
       const data = await response.json().catch(() => ({}));
-      const syncedVersions = normalizeResumeVersions(data.versions || normalizedVersions, pick(locale, studioCopy.versions.defaultName));
-      setVersions(syncedVersions);
+
+      if (options.updateStateFromServer) {
+        const syncedVersions = normalizeResumeVersions(data.versions || normalizedVersions, pick(locale, studioCopy.versions.defaultName));
+        setVersions(syncedVersions);
+      }
+
       setCloudStatus("account");
-      setSaveStatus(pick(locale, studioCopy.versions.savedToAccount));
+      if (options.manual) setSaveStatus(pick(locale, studioCopy.versions.savedToAccount));
     } catch {
       setCloudStatus("local");
-      setSaveStatus(pick(locale, studioCopy.versions.savedLocallySyncFailed));
+      if (options.manual) setSaveStatus(pick(locale, studioCopy.versions.savedLocallySyncFailed));
     } finally {
       setIsCloudSaving(false);
     }
   }
 
+  async function saveDraft() {
+    await persistVersions(versions, { manual: true, updateStateFromServer: true });
+  }
+
   function printPage() {
     window.print();
+  }
+
+  function exportPdf(kind: "resume" | "cover" | "kit") {
+    const fileName = sanitizeFileName(activeVersion?.name || draft.targetRole || draft.fullName);
+    const input = {
+      draft,
+      metadata,
+      locale,
+      templateId: metadata.selectedTemplateId,
+      atsScore,
+      jobMatch,
+      missingKeywords,
+      fileName
+    };
+
+    if (kind === "resume") exportResumePdf(input);
+    if (kind === "cover") exportCoverLetterPdf(input);
+    if (kind === "kit") exportApplicationKitPdf(input);
   }
 
   async function exportApplicationKit() {
@@ -452,10 +524,15 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
         missingCount={missingKeywords.length}
         onSave={saveDraft}
         onPrint={printPage}
+        onExportResumePdf={() => exportPdf("resume")}
+        onExportCoverPdf={() => exportPdf("cover")}
+        onExportKitPdf={() => exportPdf("kit")}
         onExportKit={exportApplicationKit}
         saveLabel={common("saveDraft")}
         printLabel={common("print")}
-        exportLabel={common("exportPdf")}
+        exportResumeLabel={pick(locale, studioCopy.pdf.resume)}
+        exportCoverLabel={pick(locale, studioCopy.pdf.cover)}
+        exportKitPdfLabel={pick(locale, studioCopy.pdf.kitPdf)}
         exportKitLabel={pick(locale, studioCopy.versions.exportKit)}
         cloudLabel={cloudStatus === "account" ? pick(locale, studioCopy.versions.savedToAccount) : pick(locale, studioCopy.versions.localOnly)}
         isCloudSaving={isCloudSaving}
@@ -493,6 +570,7 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
           messages={messages}
           error={error}
           goToNextQuestion={goToNextQuestion}
+          onSave={saveDraft}
         />
 
         <OutputPanel
@@ -516,7 +594,7 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
   );
 }
 
-function TopWorkspaceBar({ locale, progress, atsScore, jobMatch, missingCount, onSave, onPrint, onExportKit, saveLabel, printLabel, exportLabel, exportKitLabel, cloudLabel, isCloudSaving }: {
+function TopWorkspaceBar({ locale, progress, atsScore, jobMatch, missingCount, onSave, onPrint, onExportResumePdf, onExportCoverPdf, onExportKitPdf, onExportKit, saveLabel, printLabel, exportResumeLabel, exportCoverLabel, exportKitPdfLabel, exportKitLabel, cloudLabel, isCloudSaving }: {
   locale: Locale;
   progress: number;
   atsScore: number;
@@ -524,10 +602,15 @@ function TopWorkspaceBar({ locale, progress, atsScore, jobMatch, missingCount, o
   missingCount: number;
   onSave: () => void;
   onPrint: () => void;
+  onExportResumePdf: () => void;
+  onExportCoverPdf: () => void;
+  onExportKitPdf: () => void;
   onExportKit: () => void;
   saveLabel: string;
   printLabel: string;
-  exportLabel: string;
+  exportResumeLabel: string;
+  exportCoverLabel: string;
+  exportKitPdfLabel: string;
   exportKitLabel: string;
   cloudLabel: string;
   isCloudSaving: boolean;
@@ -552,8 +635,10 @@ function TopWorkspaceBar({ locale, progress, atsScore, jobMatch, missingCount, o
         <Badge tone={isCloudSaving ? "warning" : "muted"}>{isCloudSaving ? pick(locale, studioCopy.versions.syncing) : cloudLabel}</Badge>
         <Button type="button" variant="secondary" size="sm" onClick={onSave}><Save className="h-3.5 w-3.5" /> {saveLabel}</Button>
         <Button type="button" variant="secondary" size="sm" onClick={onPrint}><Printer className="h-3.5 w-3.5" /> {printLabel}</Button>
-        <Button type="button" size="sm" onClick={onPrint}><Download className="h-3.5 w-3.5" /> {exportLabel}</Button>
-        <Button type="button" variant="secondary" size="sm" onClick={onExportKit}><FileText className="h-3.5 w-3.5" /> {exportKitLabel}</Button>
+        <Button type="button" size="sm" onClick={onExportResumePdf}><Download className="h-3.5 w-3.5" /> {exportResumeLabel}</Button>
+        <Button type="button" variant="secondary" size="sm" onClick={onExportCoverPdf}><FileText className="h-3.5 w-3.5" /> {exportCoverLabel}</Button>
+        <Button type="button" variant="secondary" size="sm" onClick={onExportKitPdf}><FileText className="h-3.5 w-3.5" /> {exportKitPdfLabel}</Button>
+        <Button type="button" variant="ghost" size="sm" onClick={onExportKit}>{exportKitLabel}</Button>
       </div>
       <span className="sr-only">{locale}</span>
       <span className="sr-only">{progress}</span>
@@ -669,7 +754,7 @@ function VersionManager({
   );
 }
 
-function InterviewPanel({ locale, draft, completed, progress, expandedId, setExpandedId, updateField, sendToAI, suggestions, chatInput, setChatInput, isPending, messages, error, goToNextQuestion }: {
+function InterviewPanel({ locale, draft, completed, progress, expandedId, setExpandedId, updateField, sendToAI, suggestions, chatInput, setChatInput, isPending, messages, error, goToNextQuestion, onSave }: {
   locale: Locale;
   draft: ResumeDraft;
   completed: number;
@@ -685,6 +770,7 @@ function InterviewPanel({ locale, draft, completed, progress, expandedId, setExp
   messages: ChatMessage[];
   error: string;
   goToNextQuestion: (sectionId: keyof ResumeDraft) => void;
+  onSave: () => void;
 }) {
   const t = useTranslations("Studio");
   const direction = getTextDirection(locale);
@@ -741,7 +827,8 @@ function InterviewPanel({ locale, draft, completed, progress, expandedId, setExp
                     onChange={(event) => updateField(question.id, event.target.value)}
                   />
                   <div className="flex flex-wrap gap-2">
-                    <Button type="button" size="sm" onClick={() => goToNextQuestion(question.id)}>{t("continue")}</Button>
+                    <Button type="button" size="sm" onClick={() => { void onSave(); goToNextQuestion(question.id); }}>{t("saveAndContinue")}</Button>
+                    <Button type="button" size="sm" variant="secondary" onClick={() => { void onSave(); }}><Save className="h-3.5 w-3.5" /> {t("saveAnswer")}</Button>
                     <Button type="button" size="sm" variant="secondary" disabled={isPending} onClick={() => sendToAI(`${pick(locale, studioCopy.improveCurrentSection)}: ${value}`)}>
                       <Sparkles className="h-3.5 w-3.5" /> {t("improve")}
                     </Button>

@@ -321,6 +321,11 @@ export const studioCopy = {
   templates: {
     selectedTemplate: { en: "Resume template", ar: "قالب السيرة" }
   },
+  pdf: {
+    resume: { en: "Resume PDF", ar: "PDF السيرة" },
+    cover: { en: "Cover PDF", ar: "PDF الخطاب" },
+    kitPdf: { en: "Kit PDF", ar: "PDF الحزمة" }
+  },
   resume: {
     contact: { en: "Contact", ar: "التواصل" },
     skills: { en: "Skills", ar: "المهارات" },

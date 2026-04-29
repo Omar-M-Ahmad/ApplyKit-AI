@@ -1,0 +1,91 @@
+"use client";
+
+import { Menu, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import type { Locale } from "@/i18n/routing";
+import { Link, usePathname } from "@/i18n/routing";
+import { cn } from "@/lib/utils";
+
+export interface MobileNavItem {
+  href: string;
+  label: string;
+}
+
+interface MobileNavbarProps {
+  locale: Locale;
+  items: MobileNavItem[];
+  startLabel: string;
+  accountLabel: string;
+  menuLabel: string;
+  closeLabel: string;
+}
+
+export function MobileNavbar({ locale, items, startLabel, accountLabel, menuLabel, closeLabel }: MobileNavbarProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const pathname = usePathname();
+
+  useEffect(() => {
+    setIsOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setIsOpen(false);
+    }
+
+    document.addEventListener("keydown", handleEscape);
+    return () => document.removeEventListener("keydown", handleEscape);
+  }, []);
+
+  return (
+    <div className="lg:hidden">
+      <button
+        type="button"
+        className="focus-ring inline-flex h-9 w-9 items-center justify-center rounded-lg bg-secondary text-secondary-foreground transition hover:bg-accent"
+        aria-label={isOpen ? closeLabel : menuLabel}
+        aria-expanded={isOpen}
+        aria-controls="mobile-navigation"
+        onClick={() => setIsOpen((current) => !current)}
+      >
+        {isOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+      </button>
+
+      <div
+        id="mobile-navigation"
+        className={cn(
+          "absolute inset-x-4 top-[78px] origin-top rounded-2xl border border-border bg-card p-3 shadow-2xl backdrop-blur-xl transition duration-150",
+          isOpen ? "scale-100 opacity-100" : "pointer-events-none scale-95 opacity-0"
+        )}
+      >
+        <nav className="grid gap-1" aria-label="Mobile navigation">
+          {items.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              locale={locale}
+              className="rounded-xl px-3 py-2.5 text-sm font-medium text-muted-foreground transition hover:bg-secondary hover:text-foreground"
+            >
+              {item.label}
+            </Link>
+          ))}
+          <div className="mt-2 grid grid-cols-2 gap-2 border-t border-border pt-3">
+            <Link
+              href="/auth"
+              locale={locale}
+              className="rounded-xl border border-border bg-background px-3 py-2.5 text-center text-sm font-medium transition hover:bg-secondary"
+            >
+              {accountLabel}
+            </Link>
+            <Link
+              href="/studio"
+              locale={locale}
+              className="rounded-xl bg-primary px-3 py-2.5 text-center text-sm font-medium text-primary-foreground transition hover:bg-primary/90"
+            >
+              {startLabel}
+            </Link>
+          </div>
+        </nav>
+      </div>
+    </div>
+  );
+}

@@ -15,7 +15,9 @@
     "theme": "Toggle theme",
     "pricing": "Pricing",
     "account": "Account",
-    "signIn": "Sign in"
+    "signIn": "Sign in",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
   },
   "Common": {
     "pageDocumentation": "Quick guide",
@@ -92,7 +94,9 @@
     "aiError": "AI could not generate this section. Try again.",
     "sourceGemini": "Generated with Gemini API",
     "sourceLocal": "Generated with local fallback",
-    "kit": "Kit"
+    "kit": "Kit",
+    "saveAnswer": "Save answer",
+    "saveAndContinue": "Save & continue"
   },
   "FAQ": {
     "docGoal": "Answer the objections customers usually have before using an AI resume tool.",

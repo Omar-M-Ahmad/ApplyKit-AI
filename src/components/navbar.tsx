@@ -1,4 +1,3 @@
-import { Menu } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import type { Locale } from "@/i18n/routing";
 import { Link } from "@/i18n/routing";
@@ -6,6 +5,7 @@ import { AppLogo } from "./app-logo";
 import { LanguageSwitch } from "./language-switch";
 import { ThemeToggle } from "./theme-toggle";
 import { AuthStatus } from "./auth/auth-status";
+import { MobileNavbar } from "./mobile-navbar";
 
 const navItems = [
   { href: "/", key: "home" },
@@ -22,7 +22,7 @@ export async function Navbar({ locale }: { locale: Locale }) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/80 bg-background/88 backdrop-blur-xl no-print">
-      <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="relative mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <AppLogo locale={locale} />
 
         <nav className="hidden items-center gap-1 rounded-full border border-border bg-card p-1 shadow-sm lg:flex">
@@ -49,9 +49,14 @@ export async function Navbar({ locale }: { locale: Locale }) {
           >
             {t("start")}
           </Link>
-          <button className="focus-ring inline-flex h-9 w-9 items-center justify-center rounded-lg bg-secondary lg:hidden" aria-label="Open menu">
-            <Menu className="h-4 w-4" />
-          </button>
+          <MobileNavbar
+            locale={locale}
+            items={navItems.map((item) => ({ href: item.href, label: t(item.key) }))}
+            startLabel={t("start")}
+            accountLabel={t("account")}
+            menuLabel={t("openMenu")}
+            closeLabel={t("closeMenu")}
+          />
         </div>
       </div>
     </header>

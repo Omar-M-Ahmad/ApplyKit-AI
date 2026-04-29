@@ -248,3 +248,28 @@ pnpm install
 pnpm typecheck
 pnpm build
 ```
+
+## Phase 6 — Mobile Navigation, Autosave & Professional PDF Export
+
+This phase fixes production UX issues found after Auth/DB testing and adds a stronger PDF export workflow.
+
+Added/fixed:
+
+- Mobile navbar menu now opens/closes correctly with accessible state, Escape support, and route-change closing.
+- Studio now autosaves resume versions to localStorage while the user types.
+- Signed-in users get debounced database sync for resume versions instead of relying only on a manual save action.
+- Interview flow now includes explicit “Save answer” and “Save & continue” actions so answers are not lost when moving between questions.
+- Manual Save still exists and forces account sync when the user is signed in.
+- Professional PDF export actions for:
+  - Resume PDF
+  - Cover Letter PDF
+  - Full Application Kit PDF
+- PDF export opens a clean A4 print document with template-aware styling and proper RTL/LTR direction.
+- Text Application Kit export remains available for quick copying or archival.
+
+Recommended checks:
+
+```bash
+pnpm typecheck
+pnpm build
+```
