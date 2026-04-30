@@ -415,3 +415,10 @@ pnpm install
 pnpm typecheck
 pnpm build
 ```
+
+## Phase 11 — Application tracking and Stripe setup clarity
+
+- Added advanced per-version application tracking fields: job source, applied date, interview date, recruiter details, follow-up date, and next action.
+- Added tracking visibility inside Dashboard application cards so each resume version acts like a lightweight job application record.
+- Added a Stripe setup guide inside the Billing page with environment variable status checks and exact guidance for API keys, Price IDs, and webhook secrets.
+- Kept billing optional so the product can continue running in launch-free mode while Stripe setup is incomplete.

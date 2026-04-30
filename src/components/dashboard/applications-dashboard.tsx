@@ -1,6 +1,6 @@
 "use client";
 
-import { Briefcase, ExternalLink, FileText, LayoutTemplate, Sparkles, Target, type LucideIcon } from "lucide-react";
+import { Briefcase, CalendarDays, ExternalLink, FileText, LayoutTemplate, Mail, Sparkles, Target, UserRound, type LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -196,6 +196,15 @@ function MetricCard({ label, value, icon: Icon }: { label: string; value: string
   );
 }
 
+function TrackerLine({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
+  return (
+    <p className="flex items-center gap-2">
+      <Icon className="h-3.5 w-3.5 shrink-0 text-primary" />
+      <span>{label}: {value}</span>
+    </p>
+  );
+}
+
 function UsageBlock({ label, used, limit, locale }: { label: string; used: number; limit: number | null; locale: Locale }) {
   const unlimited = limit === null;
   const progress = unlimited ? 100 : Math.min(100, Math.round((used / Math.max(limit, 1)) * 100));
@@ -259,7 +268,12 @@ function ApplicationCard({ locale, version, source, onOpen, onExport }: {
         <div className="space-y-2 text-xs leading-5 text-muted-foreground">
           <p>{version.draft.email || pick(locale, dashboardCopy.notSet)} · {version.draft.location || pick(locale, dashboardCopy.notSet)}</p>
           <p>{pick(locale, dashboardCopy.updated)}: {formatDate(version.updatedAt, locale)}</p>
-          <p>{pick(locale, dashboardCopy.followUp)}: {version.metadata.followUpDate ? formatDate(version.metadata.followUpDate, locale) : pick(locale, dashboardCopy.notSet)}</p>
+          <TrackerLine icon={CalendarDays} label={pick(locale, dashboardCopy.applied)} value={version.metadata.appliedDate ? formatDate(version.metadata.appliedDate, locale) : pick(locale, dashboardCopy.notSet)} />
+          <TrackerLine icon={CalendarDays} label={pick(locale, dashboardCopy.interview)} value={version.metadata.interviewDate ? formatDate(version.metadata.interviewDate, locale) : pick(locale, dashboardCopy.notSet)} />
+          <TrackerLine icon={CalendarDays} label={pick(locale, dashboardCopy.followUp)} value={version.metadata.followUpDate ? formatDate(version.metadata.followUpDate, locale) : pick(locale, dashboardCopy.notSet)} />
+          <TrackerLine icon={UserRound} label={pick(locale, dashboardCopy.recruiter)} value={version.metadata.recruiterName || pick(locale, dashboardCopy.notSet)} />
+          <TrackerLine icon={Mail} label={pick(locale, dashboardCopy.nextAction)} value={version.metadata.nextAction || pick(locale, dashboardCopy.noNextAction)} />
+          {version.metadata.jobSource && <p>{pick(locale, dashboardCopy.source)}: {version.metadata.jobSource}</p>}
           {version.metadata.targetJobUrl && (
             <a href={version.metadata.targetJobUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
               {version.metadata.targetJobUrl}<ExternalLink className="h-3 w-3" />

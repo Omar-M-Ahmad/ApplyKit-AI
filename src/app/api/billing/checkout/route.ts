@@ -45,10 +45,22 @@ export async function GET(request: Request) {
       body: form
     });
 
-    const data = await response.json().catch(() => ({})) as { url?: string };
+    const data = await response.json().catch(() => ({})) as {
+      url?: string;
+      error?: { message?: string; type?: string; code?: string };
+    };
 
     if (!response.ok || !data.url) {
-      return NextResponse.redirect(new URL(`/${locale}/billing?status=checkout_failed`, appUrl));
+      console.error("Stripe checkout failed", {
+        status: response.status,
+        error: data.error,
+        plan: requestedPlan,
+        priceId
+      });
+
+      return NextResponse.redirect(
+        new URL(`/${locale}/billing?status=checkout_failed`, appUrl)
+      );
     }
 
     return NextResponse.redirect(data.url);

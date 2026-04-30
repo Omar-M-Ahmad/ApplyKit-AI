@@ -196,12 +196,32 @@ function buildApplicationKitHtml(input: PdfExportInput) {
       <div><strong>${input.jobMatch}%</strong><span>${input.locale === "ar" ? "تطابق الوظيفة" : "Job match"}</span></div>
       <div><strong>${missing.length}</strong><span>${input.locale === "ar" ? "كلمات مفقودة" : "Missing keywords"}</span></div>
     </section>
+    ${section(input.locale === "ar" ? "متابعة التقديم" : "Application tracking", trackingHtml(input))}
     ${section(label(input.locale, "summary"), `<p>${escapeHtml(buildSummary(input.draft, input.locale))}</p>`)}
     ${section(input.locale === "ar" ? "الكلمات المفقودة" : "Missing keywords", chipList(uniqueItems(missing), "neutral"))}
     ${section("LinkedIn", linkedin ? `<p><strong>${escapeHtml(linkedin.headline)}</strong></p><p>${escapeHtml(linkedin.about)}</p>` : "")}
     ${section(input.locale === "ar" ? "خطاب التقديم" : "Cover letter", buildCoverLetterParagraphs(input.draft, input.metadata, input.locale).map((paragraph) => `<p>${escapeHtml(paragraph).replace(/\n/g, "<br />")}</p>`).join(""))}
     <details class="raw-kit"><summary>${input.locale === "ar" ? "النص الكامل" : "Full text snapshot"}</summary><pre>${escapeHtml(kitText)}</pre></details>
   `;
+}
+
+
+function trackingHtml(input: PdfExportInput) {
+  const metadata = input.metadata;
+  const labels = input.locale === "ar"
+    ? { source: "المصدر", applied: "تاريخ التقديم", interview: "المقابلة", follow: "المتابعة", recruiter: "مسؤول التوظيف", next: "الإجراء التالي", empty: "غير محدد" }
+    : { source: "Source", applied: "Applied", interview: "Interview", follow: "Follow-up", recruiter: "Recruiter", next: "Next action", empty: "Not set" };
+  const recruiter = [metadata.recruiterName, metadata.recruiterEmail].filter(Boolean).join(" · ");
+  const rows = [
+    [labels.source, metadata.jobSource],
+    [labels.applied, metadata.appliedDate],
+    [labels.interview, metadata.interviewDate],
+    [labels.follow, metadata.followUpDate],
+    [labels.recruiter, recruiter],
+    [labels.next, metadata.nextAction]
+  ];
+
+  return `<div class="tracking-grid">${rows.map(([labelText, value]) => `<div><strong>${escapeHtml(labelText)}</strong><span>${escapeHtml(value || labels.empty)}</span></div>`).join("")}</div>`;
 }
 
 function documentClass(kind: DocumentKind, templateId: ResumeTemplateId) {
@@ -341,6 +361,10 @@ function pdfStyles() {
     .kit-metrics div { border: 1px solid var(--line); border-radius: 14px; padding: 12px; text-align: center; background: var(--accent-soft); }
     .kit-metrics strong { display: block; color: var(--accent); font-size: 24px; }
     .kit-metrics span { color: var(--muted); font-size: 10px; }
+    .tracking-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .tracking-grid div { border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: var(--accent-soft); }
+    .tracking-grid strong { display: block; color: var(--muted); font-size: 10px; margin-bottom: 4px; }
+    .tracking-grid span { font-size: 12px; }
     .raw-kit { margin-top: 18px; color: var(--muted); }
     .raw-kit pre { white-space: pre-wrap; font-size: 8.5px; line-height: 1.45; }
     @media print { body { background: white; } .pdf-page { margin: 0; box-shadow: none; width: 210mm; min-height: 297mm; } }

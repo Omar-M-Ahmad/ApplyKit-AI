@@ -2,6 +2,7 @@
 
 import { Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { AccountMenu, type AccountUserSummary } from "@/components/auth/account-menu";
 import type { Locale } from "@/i18n/routing";
 import { Link, usePathname } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
@@ -18,9 +19,10 @@ interface MobileNavbarProps {
   accountLabel: string;
   menuLabel: string;
   closeLabel: string;
+  initialUser?: AccountUserSummary | null;
 }
 
-export function MobileNavbar({ locale, items, startLabel, accountLabel, menuLabel, closeLabel }: MobileNavbarProps) {
+export function MobileNavbar({ locale, items, startLabel, accountLabel, menuLabel, closeLabel, initialUser = null }: MobileNavbarProps) {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
 
@@ -38,7 +40,7 @@ export function MobileNavbar({ locale, items, startLabel, accountLabel, menuLabe
   }, []);
 
   return (
-    <div className="xl:hidden">
+    <div className="lg:hidden">
       <button
         type="button"
         className="focus-ring inline-flex h-9 w-9 items-center justify-center rounded-lg bg-secondary text-secondary-foreground transition hover:bg-accent"
@@ -53,7 +55,7 @@ export function MobileNavbar({ locale, items, startLabel, accountLabel, menuLabe
       <div
         id="mobile-navigation"
         className={cn(
-          "absolute inset-x-4 top-[78px] origin-top rounded-2xl border border-border bg-card/98 p-3 shadow-2xl backdrop-blur-xl transition duration-150 sm:start-auto sm:end-6 sm:w-[360px]",
+          "absolute inset-x-4 top-19.5 origin-top rounded-2xl border border-border bg-card/98 p-3 shadow-2xl backdrop-blur-xl transition duration-150 sm:inset-s-auto sm:inset-e-6 sm:w-95",
           isOpen ? "scale-100 opacity-100" : "pointer-events-none scale-95 opacity-0"
         )}
       >
@@ -68,14 +70,18 @@ export function MobileNavbar({ locale, items, startLabel, accountLabel, menuLabe
               {item.label}
             </Link>
           ))}
-          <div className="mt-2 grid grid-cols-2 gap-2 border-t border-border pt-3">
-            <Link
-              href="/auth"
-              locale={locale}
-              className="rounded-xl border border-border bg-background px-3 py-2.5 text-center text-sm font-medium transition hover:bg-secondary"
-            >
-              {accountLabel}
-            </Link>
+          <div className="mt-2 grid gap-2 border-t border-border pt-3">
+            {initialUser ? (
+              <AccountMenu locale={locale} user={initialUser} compact />
+            ) : (
+              <Link
+                href="/auth"
+                locale={locale}
+                className="rounded-xl border border-border bg-background px-3 py-2.5 text-center text-sm font-medium transition hover:bg-secondary"
+              >
+                {accountLabel}
+              </Link>
+            )}
             <Link
               href="/studio"
               locale={locale}

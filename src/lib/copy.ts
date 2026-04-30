@@ -60,7 +60,13 @@ export const dashboardCopy = {
   unlimited: { en: "Unlimited", ar: "غير محدود" },
   upgrade: { en: "Upgrade", ar: "ترقية" },
   status: { en: "Status", ar: "الحالة" },
-  followUp: { en: "Follow-up", ar: "المتابعة" }
+  followUp: { en: "Follow-up", ar: "المتابعة" },
+  applied: { en: "Applied", ar: "تم التقديم" },
+  interview: { en: "Interview", ar: "المقابلة" },
+  recruiter: { en: "Recruiter", ar: "مسؤول التوظيف" },
+  nextAction: { en: "Next action", ar: "الإجراء التالي" },
+  source: { en: "Source", ar: "المصدر" },
+  noNextAction: { en: "No next action set", ar: "لا يوجد إجراء تالٍ" }
 } satisfies Record<string, LocalizedText>;
 
 export const applicationStatusLabels: Record<ApplicationStatus, LocalizedText> = {
@@ -105,7 +111,11 @@ export const templateGridCopy = {
   previewHint: { en: "Preview and select the layout before building the CV in Studio.", ar: "عاين القالب واختر الشكل قبل بناء السيرة داخل الاستوديو." },
   selectedForStudio: { en: "Saved for Studio", ar: "تم حفظه للاستوديو" },
   openStudio: { en: "Open Studio", ar: "افتح الاستوديو" },
-  templateChoice: { en: "Current template", ar: "القالب الحالي" }
+  templateChoice: { en: "Current template", ar: "القالب الحالي" },
+  bestFor: { en: "Best for", ar: "مناسب لـ" },
+  previewDialogHint: { en: "Full-size preview with the same structure that Studio will use.", ar: "معاينة كبيرة بنفس البنية التي سيستخدمها الاستوديو." },
+  closePreview: { en: "Close preview", ar: "إغلاق المعاينة" },
+  selectedBadge: { en: "Selected for Studio", ar: "محدد للاستوديو" }
 } satisfies Record<string, LocalizedText>;
 
 export const billingCopy = {
@@ -128,4 +138,37 @@ export const billingCopy = {
     ar: "نسخ السيرة، تحليلات الوظيفة، وتصدير PDF يتم فحص حدودها من السيرفر للحسابات المسجلة."
   },
   role: { en: "Role", ar: "الصلاحية" }
+} satisfies Record<string, LocalizedText>;
+
+export const stripeSetupCopy = {
+  title: { en: "Stripe setup guide", ar: "دليل إعداد Stripe" },
+  subtitle: {
+    en: "Use this checklist when the new Stripe Dashboard opens on Subscriptions instead of showing API keys or Price IDs.",
+    ar: "استخدم هذه القائمة عندما تفتح لوحة Stripe على صفحة الاشتراكات بدل مفاتيح API أو معرّفات الأسعار."
+  },
+  secretKey: { en: "Secret key", ar: "المفتاح السري" },
+  proPrice: { en: "Pro Price ID", ar: "معرّف سعر Pro" },
+  teamPrice: { en: "Team Price ID", ar: "معرّف سعر Team" },
+  webhookSecret: { en: "Webhook signing secret", ar: "سر توقيع Webhook" },
+  configured: { en: "Configured", ar: "مضبوط" },
+  missing: { en: "Missing", ar: "غير موجود" },
+  stepsTitle: { en: "Where to find each value", ar: "أين تجد كل قيمة" },
+  secretPath: {
+    en: "Open Developers or Workbench, then API keys. Reveal the sandbox secret key that starts with sk_test_.",
+    ar: "افتح Developers أو Workbench ثم API keys. أظهر مفتاح Sandbox السري الذي يبدأ بـ sk_test_."
+  },
+  pricePath: {
+    en: "Open More → Product catalog, create a product and a recurring monthly price, then copy the price_ ID from the Pricing section.",
+    ar: "افتح More → Product catalog، أنشئ منتجًا وسعرًا شهريًا متكررًا، ثم انسخ معرّف price_ من قسم Pricing."
+  },
+  webhookPath: {
+    en: "Open Workbench → Webhooks, add your endpoint, then reveal the signing secret that starts with whsec_. For local testing, use stripe listen.",
+    ar: "افتح Workbench → Webhooks، أضف endpoint، ثم أظهر signing secret الذي يبدأ بـ whsec_. للتجربة المحلية استخدم stripe listen."
+  },
+  sandboxNote: {
+    en: "The Subscriptions page is for existing subscriptions. You need Product catalog for prices, API keys for STRIPE_SECRET_KEY, and Workbench Webhooks for STRIPE_WEBHOOK_SECRET.",
+    ar: "صفحة Subscriptions مخصصة للاشتراكات الحالية. أنت تحتاج Product catalog للأسعار، وAPI keys لـ STRIPE_SECRET_KEY، وWorkbench Webhooks لـ STRIPE_WEBHOOK_SECRET."
+  },
+  localCommand: { en: "Local webhook command", ar: "أمر Webhook المحلي" },
+  envTitle: { en: "Copy into .env.local", ar: "انسخ إلى .env.local" }
 } satisfies Record<string, LocalizedText>;

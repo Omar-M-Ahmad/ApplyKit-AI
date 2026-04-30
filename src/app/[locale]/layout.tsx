@@ -29,7 +29,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   const typedLocale = locale as Locale;
 
   return (
-    <html lang={typedLocale} dir={typedLocale === "ar" ? "rtl" : "ltr"} suppressHydrationWarning>
+    <html lang={typedLocale} dir={typedLocale === "ar" ? "rtl" : "ltr"} data-scroll-behavior="smooth" suppressHydrationWarning>
       <body>
         <NextIntlClientProvider>
           <Navbar locale={typedLocale} />

@@ -24,16 +24,16 @@ export async function Navbar({ locale }: { locale: Locale }) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/80 bg-background/88 backdrop-blur-xl no-print">
-      <div className="relative mx-auto flex min-h-[72px] max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+      <div className="relative mx-auto flex min-h-18 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <AppLogo locale={locale} />
 
-        <nav className="hidden min-w-0 max-w-[760px] flex-1 items-center justify-center gap-0.5 overflow-hidden rounded-full border border-border bg-card p-1 shadow-sm xl:flex" aria-label="Main navigation">
+        <nav className="hidden min-w-0 max-w-155 flex-1 items-center justify-center gap-0.5 overflow-hidden rounded-full border border-border bg-card p-1 shadow-sm lg:flex">
           {desktopItems.map((item) => (
             <Link
               key={item.href}
               href={item.href}
               locale={locale}
-              className="whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium text-muted-foreground transition hover:bg-secondary hover:text-foreground 2xl:px-4"
+              className="whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-secondary hover:text-foreground 2xl:px-3 2xl:text-sm"
             >
               {t(item.key)}
             </Link>
@@ -43,7 +43,7 @@ export async function Navbar({ locale }: { locale: Locale }) {
         <div className="flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2">
           <LanguageSwitch label={t("language")} />
           <ThemeToggle label={t("theme")} />
-          <div className="hidden xl:block">
+          <div className="hidden lg:block">
             <AuthStatus locale={locale} initialUser={user ? { name: user.name, email: user.email, role: user.role, plan: user.plan } : null} />
           </div>
           <Link
@@ -60,6 +60,7 @@ export async function Navbar({ locale }: { locale: Locale }) {
             accountLabel={t("account")}
             menuLabel={t("openMenu")}
             closeLabel={t("closeMenu")}
+            initialUser={user ? { name: user.name, email: user.email, role: user.role, plan: user.plan } : null}
           />
         </div>
       </div>

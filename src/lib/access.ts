@@ -13,7 +13,6 @@ export const navigationItems: NavigationItem[] = [
   { href: "/", key: "home", access: "public" },
   { href: "/studio", key: "studio", access: "public" },
   { href: "/templates", key: "templates", access: "public" },
-  { href: "/dashboard", key: "dashboard", access: "auth" },
   { href: "/pricing", key: "pricing", access: "public" },
   { href: "/billing", key: "billing", access: "auth" },
   { href: "/results", key: "results", access: "public" },

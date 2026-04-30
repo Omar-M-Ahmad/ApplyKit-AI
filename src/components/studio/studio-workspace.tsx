@@ -141,7 +141,7 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
   const completed = getCompletedCount(draft);
   const progress = Math.round((completed / interviewQuestions.length) * 100);
   const atsScore = getAtsScore(draft);
-  const jobMatch = getJobMatch(draft);
+  const jobMatch = jobAnalysis?.matchScore ?? getJobMatch(draft);
   const missingKeywords = getMissingKeywords(draft);
   const scoreBreakdown = getResumeScoreBreakdown(draft);
   const currentQuestion = interviewQuestions.find((question) => question.id === expandedId) || interviewQuestions[0];
@@ -158,16 +158,17 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
   useEffect(() => {
     const storedVersions = window.localStorage.getItem(RESUME_VERSIONS_STORAGE_KEY);
     const legacyDraft = window.localStorage.getItem(LEGACY_DRAFT_STORAGE_KEY);
-    const storedTemplateId = normalizeTemplateId(window.localStorage.getItem(SELECTED_TEMPLATE_STORAGE_KEY));
+    const storedTemplateId = readPreferredTemplateIdFromBrowser();
     const storedActiveVersionId = window.localStorage.getItem(ACTIVE_RESUME_VERSION_STORAGE_KEY);
 
     if (storedVersions) {
       try {
         const parsedVersions = normalizeResumeVersions(JSON.parse(storedVersions), pick(locale, studioCopy.versions.defaultName));
-        const preparedVersions = parsedVersions.map((version) => ({ ...version, metadata: { ...version.metadata, selectedTemplateId: version.metadata.selectedTemplateId || storedTemplateId } }));
-        const activeFromStorage = preparedVersions.find((version) => version.id === storedActiveVersionId);
+        const activeFromStorage = parsedVersions.find((version) => version.id === storedActiveVersionId);
+        const activeId = activeFromStorage?.id || parsedVersions[0].id;
+        const preparedVersions = parsedVersions.map((version) => version.id === activeId ? { ...version, metadata: { ...version.metadata, selectedTemplateId: storedTemplateId } } : version);
         setVersions(preparedVersions);
-        setActiveVersionId(activeFromStorage?.id || preparedVersions[0].id);
+        setActiveVersionId(activeId);
         setHasLoadedVersions(true);
         return;
       } catch {
@@ -211,6 +212,7 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
         const versionsResponse = await fetch("/api/resume-versions");
         const versionsData = versionsResponse.ok ? await versionsResponse.json().catch(() => ({})) : {};
         const rawAccountVersions = Array.isArray(versionsData.versions) ? versionsData.versions : [];
+        const preferredTemplateId = readPreferredTemplateIdFromBrowser();
         const accountVersions = rawAccountVersions.length ? normalizeResumeVersions(rawAccountVersions, pick(locale, studioCopy.versions.defaultName)) : [];
 
         if (!mounted) return;
@@ -218,9 +220,11 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
         if (accountVersions.length) {
           const storedActiveVersionId = window.localStorage.getItem(ACTIVE_RESUME_VERSION_STORAGE_KEY);
           const activeFromAccount = accountVersions.find((version) => version.id === storedActiveVersionId);
-          versionsRef.current = accountVersions;
-          setVersions(accountVersions);
-          setActiveVersionId(activeFromAccount?.id || accountVersions[0].id);
+          const activeId = activeFromAccount?.id || accountVersions[0].id;
+          const preparedAccountVersions = accountVersions.map((version) => version.id === activeId ? { ...version, metadata: { ...version.metadata, selectedTemplateId: preferredTemplateId } } : version);
+          versionsRef.current = preparedAccountVersions;
+          setVersions(preparedAccountVersions);
+          setActiveVersionId(activeId);
         }
 
         const usageResponse = await fetch("/api/usage");
@@ -552,22 +556,17 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
   function createOptimizedVersionFromAnalysis() {
     if (!activeVersion || !jobAnalysis) return;
 
-    const currentAchievements = draft.achievements.trim();
-    const suggestedBullets = jobAnalysis.suggestedBullets.map((item) => `- ${item}`).join("\n");
-    const optimized = createResumeVersion({
-      name: `${activeVersion.name} ${pick(locale, studioCopy.versions.optimizedSuffix)}`.trim(),
-      draft: {
-        ...draft,
-        achievements: [currentAchievements, suggestedBullets].filter(Boolean).join("\n"),
-        careerGoal: jobAnalysis.tailoredSummary
-      },
-      metadata
-    });
-
     if (!canCreateMoreVersions) {
       setSaveStatus(pick(locale, planCopy.limitReached));
       return;
     }
+
+    const optimizedDraft = buildOptimizedDraftFromAnalysis(draft, jobAnalysis);
+    const optimized = createResumeVersion({
+      name: `${activeVersion.name} ${pick(locale, studioCopy.versions.optimizedSuffix)}`.trim(),
+      draft: optimizedDraft,
+      metadata
+    });
 
     setVersions((current) => {
       const next = [...current, optimized];
@@ -576,8 +575,16 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
     });
     activeVersionIdRef.current = optimized.id;
     setActiveVersionId(optimized.id);
-    setActiveStage("interview");
-    setActiveTab("resume");
+    setJobAnalyses((current) => ({
+      ...current,
+      [optimized.id]: {
+        ...jobAnalysis,
+        matchScore: Math.max(jobAnalysis.matchScore, getJobMatch(optimizedDraft)),
+        source: jobAnalysis.source
+      }
+    }));
+    setActiveStage("optimize");
+    setActiveTab("ats");
     setSaveStatus(pick(locale, studioCopy.versions.optimizedCreated));
   }
 
@@ -883,112 +890,164 @@ function VersionManager({
 }) {
   const copy = studioCopy.versions;
   const metadata = activeVersion?.metadata || emptyApplicationMetadata;
+  const activeTemplate = templates.find((template) => template.id === metadata.selectedTemplateId);
+  const detailsLabel = locale === "ar" ? "تفاصيل اختيارية" : "Optional details";
+  const showLabel = locale === "ar" ? "إظهار / إخفاء" : "Show / hide";
 
   return (
-    <Card className="no-print mt-4 p-4">
-      <div className="grid gap-4 xl:grid-cols-[0.9fr_1.1fr] xl:items-start">
-        <div>
-          <h2 className="text-sm font-semibold">{pick(locale, copy.managerTitle)}</h2>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">{pick(locale, copy.managerDescription)}</p>
-          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <Badge tone="primary">{planName}</Badge>
-            <span>{pick(locale, planCopy.resumeVersions)}: {usageText}</span>
-            {!canCreateVersion && <Link href="/pricing" locale={locale} className="font-semibold text-primary hover:underline">{upgradeLabel}</Link>}
+    <Card className="no-print mt-4 overflow-hidden p-0">
+      <details className="group">
+        <summary className="focus-ring flex cursor-pointer list-none flex-col gap-3 border-b border-border bg-card p-4 transition hover:bg-secondary/40 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-sm font-semibold">{pick(locale, copy.managerTitle)}</h2>
+              <Badge tone="muted">{detailsLabel}</Badge>
+              {activeTemplate && <Badge tone="primary">{pick(locale, activeTemplate.name)}</Badge>}
+            </div>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">{pick(locale, copy.managerDescription)}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <Badge tone="primary">{planName}</Badge>
+              <span>{pick(locale, planCopy.resumeVersions)}: {usageText}</span>
+              <span>{pick(locale, copy.selectVersion)}: <strong className="text-foreground">{activeVersion?.name || pick(locale, copy.defaultName)}</strong></span>
+              {!canCreateVersion && <Link href="/pricing" locale={locale} className="font-semibold text-primary hover:underline">{upgradeLabel}</Link>}
+            </div>
           </div>
-          <div className="mt-4 grid gap-3 sm:grid-cols-[0.9fr_1.1fr]">
+          <span className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-2 text-xs font-semibold text-muted-foreground transition group-open:bg-primary group-open:text-primary-foreground">
+            {showLabel}
+            <ChevronDown className="h-3.5 w-3.5 transition group-open:rotate-180" />
+          </span>
+        </summary>
+
+        <div className="grid gap-4 p-4 xl:grid-cols-[0.9fr_1.1fr] xl:items-start">
+          <div>
+            <div className="grid gap-3 sm:grid-cols-[0.9fr_1.1fr]">
+              <label className="text-xs text-muted-foreground">
+                {pick(locale, copy.selectVersion)}
+                <select
+                  value={activeVersionId}
+                  onChange={(event) => setActiveVersionId(event.target.value)}
+                  className="focus-ring mt-1 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                >
+                  {versions.map((version) => (
+                    <option key={version.id} value={version.id}>{version.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-xs text-muted-foreground">
+                {pick(locale, copy.versionName)}
+                <input
+                  value={activeVersion?.name || ""}
+                  onChange={(event) => updateVersionName(event.target.value)}
+                  className="focus-ring mt-1 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                />
+              </label>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button type="button" size="sm" onClick={createNewVersion} disabled={!canCreateVersion}><Plus className="h-3.5 w-3.5" /> {pick(locale, copy.newVersion)}</Button>
+              <Button type="button" size="sm" variant="secondary" onClick={duplicateActiveVersion} disabled={!canCreateVersion}><Copy className="h-3.5 w-3.5" /> {pick(locale, copy.duplicateVersion)}</Button>
+              <Button type="button" size="sm" variant="secondary" onClick={deleteActiveVersion}><Trash2 className="h-3.5 w-3.5" /> {pick(locale, copy.deleteVersion)}</Button>
+              {!canCreateVersion && <p className="basis-full text-xs text-warning">{limitReachedLabel}</p>}
+            </div>
+          </div>
+
+          <div className="grid gap-3 md:grid-cols-2">
             <label className="text-xs text-muted-foreground">
-              {pick(locale, copy.selectVersion)}
-              <select
-                value={activeVersionId}
-                onChange={(event) => setActiveVersionId(event.target.value)}
-                className="focus-ring mt-1 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
-              >
-                {versions.map((version) => (
-                  <option key={version.id} value={version.id}>{version.name}</option>
-                ))}
-              </select>
-            </label>
-            <label className="text-xs text-muted-foreground">
-              {pick(locale, copy.versionName)}
+              {pick(locale, copy.targetCompany)}
               <input
-                value={activeVersion?.name || ""}
-                onChange={(event) => updateVersionName(event.target.value)}
+                value={metadata.targetCompany}
+                onChange={(event) => updateMetadata("targetCompany", event.target.value)}
+                placeholder={pick(locale, copy.companyPlaceholder)}
                 className="focus-ring mt-1 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
               />
             </label>
-          </div>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Button type="button" size="sm" onClick={createNewVersion} disabled={!canCreateVersion}><Plus className="h-3.5 w-3.5" /> {pick(locale, copy.newVersion)}</Button>
-            <Button type="button" size="sm" variant="secondary" onClick={duplicateActiveVersion} disabled={!canCreateVersion}><Copy className="h-3.5 w-3.5" /> {pick(locale, copy.duplicateVersion)}</Button>
-            <Button type="button" size="sm" variant="secondary" onClick={deleteActiveVersion}><Trash2 className="h-3.5 w-3.5" /> {pick(locale, copy.deleteVersion)}</Button>
-            {!canCreateVersion && <p className="basis-full text-xs text-warning">{limitReachedLabel}</p>}
+            <label className="text-xs text-muted-foreground">
+              {pick(locale, copy.targetJobUrl)}
+              <input
+                value={metadata.targetJobUrl}
+                onChange={(event) => updateMetadata("targetJobUrl", event.target.value)}
+                placeholder={pick(locale, copy.jobUrlPlaceholder)}
+                className="focus-ring mt-1 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+              />
+            </label>
+            <label className="text-xs text-muted-foreground md:col-span-2">
+              {pick(locale, studioCopy.templates.selectedTemplate)}
+              <select
+                value={metadata.selectedTemplateId}
+                onChange={(event) => updateMetadata("selectedTemplateId", normalizeTemplateId(event.target.value))}
+                className="focus-ring mt-1 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+              >
+                {templates.map((template) => (
+                  <option key={template.id} value={template.id}>{pick(locale, template.name)}</option>
+                ))}
+              </select>
+              {activeTemplate && <p className="mt-1 text-[11px] leading-5 text-muted-foreground">{pick(locale, activeTemplate.description)}</p>}
+            </label>
+
+            <div className="rounded-2xl border border-border bg-background/50 p-3 md:col-span-2">
+              <div className="mb-3">
+                <h3 className="text-xs font-semibold text-foreground">{pick(locale, copy.trackingTitle)}</h3>
+                <p className="mt-1 text-[11px] leading-5 text-muted-foreground">{pick(locale, copy.trackingDescription)}</p>
+              </div>
+              <div className="grid gap-3 md:grid-cols-2">
+                <label className="text-xs text-muted-foreground">
+                  {pick(locale, copy.applicationStatus)}
+                  <select
+                    value={metadata.applicationStatus}
+                    onChange={(event) => updateMetadata("applicationStatus", event.target.value as ApplicationStatus)}
+                    className="focus-ring mt-1 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                  >
+                    {applicationStatuses.map((status) => (
+                      <option key={status} value={status}>{pick(locale, applicationStatusLabels[status])}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="text-xs text-muted-foreground">
+                  {pick(locale, copy.jobSource)}
+                  <input
+                    value={metadata.jobSource}
+                    onChange={(event) => updateMetadata("jobSource", event.target.value)}
+                    placeholder={pick(locale, copy.jobSourcePlaceholder)}
+                    className="focus-ring mt-1 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                  />
+                </label>
+                <label className="text-xs text-muted-foreground">
+                  {pick(locale, copy.appliedDate)}
+                  <input type="date" value={metadata.appliedDate} onChange={(event) => updateMetadata("appliedDate", event.target.value)} className="focus-ring mt-1 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground" />
+                </label>
+                <label className="text-xs text-muted-foreground">
+                  {pick(locale, copy.interviewDate)}
+                  <input type="date" value={metadata.interviewDate} onChange={(event) => updateMetadata("interviewDate", event.target.value)} className="focus-ring mt-1 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground" />
+                </label>
+                <label className="text-xs text-muted-foreground">
+                  {pick(locale, copy.followUpDate)}
+                  <input type="date" value={metadata.followUpDate} onChange={(event) => updateMetadata("followUpDate", event.target.value)} className="focus-ring mt-1 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground" />
+                </label>
+                <label className="text-xs text-muted-foreground">
+                  {pick(locale, copy.recruiterName)}
+                  <input value={metadata.recruiterName} onChange={(event) => updateMetadata("recruiterName", event.target.value)} placeholder={pick(locale, copy.recruiterNamePlaceholder)} className="focus-ring mt-1 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground" />
+                </label>
+                <label className="text-xs text-muted-foreground">
+                  {pick(locale, copy.recruiterEmail)}
+                  <input type="email" value={metadata.recruiterEmail} onChange={(event) => updateMetadata("recruiterEmail", event.target.value)} placeholder={pick(locale, copy.recruiterEmailPlaceholder)} className="focus-ring mt-1 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground" />
+                </label>
+                <label className="text-xs text-muted-foreground">
+                  {pick(locale, copy.nextAction)}
+                  <input value={metadata.nextAction} onChange={(event) => updateMetadata("nextAction", event.target.value)} placeholder={pick(locale, copy.nextActionPlaceholder)} className="focus-ring mt-1 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground" />
+                </label>
+              </div>
+            </div>
+            <label className="text-xs text-muted-foreground md:col-span-2">
+              {pick(locale, copy.privateNotes)}
+              <textarea
+                value={metadata.privateNotes}
+                onChange={(event) => updateMetadata("privateNotes", event.target.value)}
+                placeholder={pick(locale, copy.notesPlaceholder)}
+                className="focus-ring mt-1 min-h-20 w-full resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm leading-6 text-foreground"
+              />
+            </label>
           </div>
         </div>
-
-        <div className="grid gap-3 md:grid-cols-2">
-          <label className="text-xs text-muted-foreground">
-            {pick(locale, copy.targetCompany)}
-            <input
-              value={metadata.targetCompany}
-              onChange={(event) => updateMetadata("targetCompany", event.target.value)}
-              placeholder={pick(locale, copy.companyPlaceholder)}
-              className="focus-ring mt-1 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
-            />
-          </label>
-          <label className="text-xs text-muted-foreground">
-            {pick(locale, copy.targetJobUrl)}
-            <input
-              value={metadata.targetJobUrl}
-              onChange={(event) => updateMetadata("targetJobUrl", event.target.value)}
-              placeholder={pick(locale, copy.jobUrlPlaceholder)}
-              className="focus-ring mt-1 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
-            />
-          </label>
-          <label className="text-xs text-muted-foreground md:col-span-2">
-            {pick(locale, studioCopy.templates.selectedTemplate)}
-            <select
-              value={metadata.selectedTemplateId}
-              onChange={(event) => updateMetadata("selectedTemplateId", normalizeTemplateId(event.target.value))}
-              className="focus-ring mt-1 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
-            >
-              {templates.map((template) => (
-                <option key={template.id} value={template.id}>{pick(locale, template.name)}</option>
-              ))}
-            </select>
-          </label>
-
-          <label className="text-xs text-muted-foreground">
-            {pick(locale, copy.applicationStatus)}
-            <select
-              value={metadata.applicationStatus}
-              onChange={(event) => updateMetadata("applicationStatus", event.target.value as ApplicationStatus)}
-              className="focus-ring mt-1 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
-            >
-              {applicationStatuses.map((status) => (
-                <option key={status} value={status}>{pick(locale, applicationStatusLabels[status])}</option>
-              ))}
-            </select>
-          </label>
-          <label className="text-xs text-muted-foreground">
-            {pick(locale, copy.followUpDate)}
-            <input
-              type="date"
-              value={metadata.followUpDate}
-              onChange={(event) => updateMetadata("followUpDate", event.target.value)}
-              className="focus-ring mt-1 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
-            />
-          </label>
-          <label className="text-xs text-muted-foreground md:col-span-2">
-            {pick(locale, copy.privateNotes)}
-            <textarea
-              value={metadata.privateNotes}
-              onChange={(event) => updateMetadata("privateNotes", event.target.value)}
-              placeholder={pick(locale, copy.notesPlaceholder)}
-              className="focus-ring mt-1 min-h-20 w-full resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm leading-6 text-foreground"
-            />
-          </label>
-        </div>
-      </div>
+      </details>
     </Card>
   );
 }
@@ -1510,6 +1569,8 @@ function JobMatchAnalysisCard({ locale, analysis, isAnalyzing, error, onAnalyze,
   onCreateOptimizedVersion: () => void;
 }) {
   const copy = studioCopy.ats;
+  const canCreateOptimization = !analysis || analysis.matchScore < 98 || analysis.gaps.length > 0;
+  const noOptimizationNeeded = locale === "ar" ? "النتيجة قوية جدًا؛ لا توجد حاجة لإنشاء نسخة محسّنة وهمية." : "This version is already strong; no fake optimization is needed.";
 
   return (
     <Card className="border-primary/20 bg-primary/5 p-6">
@@ -1573,9 +1634,13 @@ function JobMatchAnalysisCard({ locale, analysis, isAnalyzing, error, onAnalyze,
           <div className="rounded-xl border border-border bg-card p-4">
             <h4 className="mb-2 text-xs font-semibold">{pick(locale, copy.tailoredSummary)}</h4>
             <p className="text-xs leading-6 text-muted-foreground">{analysis.tailoredSummary}</p>
-            <Button type="button" size="sm" className="mt-4" onClick={onCreateOptimizedVersion}>
-              <Copy className="h-3.5 w-3.5" /> {pick(locale, copy.createOptimizedVersion)}
-            </Button>
+            {canCreateOptimization ? (
+              <Button type="button" size="sm" className="mt-4" onClick={onCreateOptimizedVersion}>
+                <Copy className="h-3.5 w-3.5" /> {pick(locale, copy.createOptimizedVersion)}
+              </Button>
+            ) : (
+              <p className="mt-4 rounded-lg bg-success/10 p-3 text-xs leading-5 text-success">{noOptimizationNeeded}</p>
+            )}
           </div>
         </div>
       )}
@@ -1617,6 +1682,55 @@ function MetricBar({ label, value }: { label: string; value: number }) {
       <Progress value={value} />
     </div>
   );
+}
+
+function readPreferredTemplateIdFromBrowser() {
+  const params = new URLSearchParams(window.location.search);
+  const requestedTemplate = params.get("template");
+  const storedTemplate = window.localStorage.getItem(SELECTED_TEMPLATE_STORAGE_KEY);
+  const selectedTemplateId = normalizeTemplateId(requestedTemplate || storedTemplate);
+  window.localStorage.setItem(SELECTED_TEMPLATE_STORAGE_KEY, selectedTemplateId);
+  return selectedTemplateId;
+}
+
+function buildOptimizedDraftFromAnalysis(draft: ResumeDraft, analysis: JobMatchAnalysis): ResumeDraft {
+  const missingKeywords = getMissingKeywords(draft);
+  const keywordsToAdd = missingKeywords.slice(0, 8);
+  const gapKeywords = analysis.gaps.map((gap) => gap.label).slice(0, 4);
+  const focusedKeywords = uniqueTextItems([...keywordsToAdd, ...gapKeywords]);
+  const suggestedBullets = analysis.suggestedBullets.map((item) => normalizeBullet(item));
+  const currentAchievements = draft.achievements.trim();
+  const skills = uniqueTextItems([draft.skills, ...focusedKeywords]).join(", ");
+  const keywordContext = focusedKeywords.length
+    ? "Target keywords now reflected in this version: " + focusedKeywords.join(", ") + "."
+    : "";
+
+  return normalizeResumeDraft({
+    ...draft,
+    skills: skills || draft.skills,
+    achievements: [currentAchievements, ...suggestedBullets].filter(Boolean).join("\n"),
+    careerGoal: [analysis.tailoredSummary, keywordContext].filter(Boolean).join("\n")
+  });
+}
+
+function normalizeBullet(value: string) {
+  const clean = value.trim().replace(/^[-•\s]+/, "");
+  return clean ? "- " + clean : "";
+}
+
+function uniqueTextItems(items: string[]) {
+  const seen = new Set<string>();
+  const result: string[] = [];
+
+  for (const item of items.flatMap((value) => value.split(/[,\n]+/))) {
+    const clean = item.trim();
+    const key = clean.toLowerCase();
+    if (!clean || seen.has(key)) continue;
+    seen.add(key);
+    result.push(clean);
+  }
+
+  return result;
 }
 
 function sanitizeFileName(value: string) {

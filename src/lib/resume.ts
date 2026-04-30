@@ -30,7 +30,13 @@ export const emptyApplicationMetadata: ApplicationMetadata = {
   privateNotes: "",
   selectedTemplateId: DEFAULT_TEMPLATE_ID,
   applicationStatus: "draft",
-  followUpDate: ""
+  followUpDate: "",
+  appliedDate: "",
+  interviewDate: "",
+  recruiterName: "",
+  recruiterEmail: "",
+  jobSource: "",
+  nextAction: ""
 };
 
 const defaultRoleKeywords = ["React", "Node.js", "AWS", "CI/CD", "Kubernetes", "Microservices"];
@@ -84,7 +90,13 @@ export function normalizeApplicationMetadata(input?: Partial<ApplicationMetadata
     privateNotes: typeof input?.privateNotes === "string" ? input.privateNotes : "",
     selectedTemplateId: normalizeTemplateId(input?.selectedTemplateId),
     applicationStatus: normalizeApplicationStatus(input?.applicationStatus),
-    followUpDate: typeof input?.followUpDate === "string" ? input.followUpDate : ""
+    followUpDate: typeof input?.followUpDate === "string" ? input.followUpDate : "",
+    appliedDate: typeof input?.appliedDate === "string" ? input.appliedDate : "",
+    interviewDate: typeof input?.interviewDate === "string" ? input.interviewDate : "",
+    recruiterName: typeof input?.recruiterName === "string" ? input.recruiterName : "",
+    recruiterEmail: typeof input?.recruiterEmail === "string" ? input.recruiterEmail : "",
+    jobSource: typeof input?.jobSource === "string" ? input.jobSource : "",
+    nextAction: typeof input?.nextAction === "string" ? input.nextAction : ""
   };
 }
 
@@ -500,7 +512,13 @@ export function buildApplicationKitText({
         company: "الشركة المستهدفة",
         jobUrl: "رابط الوظيفة",
         status: "حالة التقديم",
+        source: "مصدر الوظيفة",
+        applied: "تاريخ التقديم",
+        interview: "تاريخ المقابلة",
         followUp: "موعد المتابعة",
+        recruiter: "مسؤول التوظيف",
+        recruiterEmail: "بريد مسؤول التوظيف",
+        nextAction: "الإجراء التالي",
         candidate: "المرشح",
         role: "الدور المستهدف",
         contact: "التواصل",
@@ -517,7 +535,13 @@ export function buildApplicationKitText({
         company: "Target company",
         jobUrl: "Job URL",
         status: "Application status",
+        source: "Job source",
+        applied: "Applied date",
+        interview: "Interview date",
         followUp: "Follow-up date",
+        recruiter: "Recruiter",
+        recruiterEmail: "Recruiter email",
+        nextAction: "Next action",
         candidate: "Candidate",
         role: "Target role",
         contact: "Contact",
@@ -540,7 +564,13 @@ export function buildApplicationKitText({
     `${labels.company}: ${metadata.targetCompany || (locale === "ar" ? "غير محددة" : "Not set")}`,
     `${labels.jobUrl}: ${metadata.targetJobUrl || (locale === "ar" ? "غير مضاف" : "Not added")}`,
     `${labels.status}: ${formatApplicationStatus(metadata.applicationStatus, locale)}`,
+    `${labels.source}: ${metadata.jobSource || (locale === "ar" ? "غير محدد" : "Not set")}`,
+    `${labels.applied}: ${metadata.appliedDate || (locale === "ar" ? "غير محدد" : "Not set")}`,
+    `${labels.interview}: ${metadata.interviewDate || (locale === "ar" ? "غير محدد" : "Not set")}`,
     `${labels.followUp}: ${metadata.followUpDate || (locale === "ar" ? "غير محدد" : "Not set")}`,
+    `${labels.recruiter}: ${metadata.recruiterName || (locale === "ar" ? "غير محدد" : "Not set")}`,
+    `${labels.recruiterEmail}: ${metadata.recruiterEmail || (locale === "ar" ? "غير محدد" : "Not set")}`,
+    `${labels.nextAction}: ${metadata.nextAction || (locale === "ar" ? "غير محدد" : "Not set")}`,
     `${labels.candidate}: ${draft.fullName}`,
     `${labels.role}: ${draft.targetRole}`,
     `${labels.contact}: ${draft.email} | ${draft.phone} | ${draft.linkedin}`,

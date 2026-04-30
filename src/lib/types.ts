@@ -45,6 +45,12 @@ export interface ApplicationMetadata {
   selectedTemplateId: ResumeTemplateId;
   applicationStatus: ApplicationStatus;
   followUpDate: string;
+  appliedDate: string;
+  interviewDate: string;
+  recruiterName: string;
+  recruiterEmail: string;
+  jobSource: string;
+  nextAction: string;
 }
 
 export interface ResumeVersion {
@@ -100,8 +106,10 @@ export interface JobMatchAnalysis {
 export interface TemplateItem {
   id: ResumeTemplateId;
   name: LocalizedText;
+  description: LocalizedText;
   category: TemplateCategory;
   tags: string[];
+  bestFor: LocalizedText;
   rtlReady?: boolean;
 }
 

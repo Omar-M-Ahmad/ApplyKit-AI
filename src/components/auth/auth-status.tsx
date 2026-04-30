@@ -1,26 +1,19 @@
 "use client";
 
-import { LogOut, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Locale } from "@/i18n/routing";
 import { Link } from "@/i18n/routing";
+import { AccountMenu, type AccountUserSummary } from "@/components/auth/account-menu";
 import { authStatusCopy } from "@/lib/copy";
 import { pick } from "@/lib/types";
 
-interface AuthUserSummary {
-  name: string;
-  email: string;
-  role?: string;
-  plan?: string;
-}
-
 interface AuthStatusProps {
   locale: Locale;
-  initialUser?: AuthUserSummary | null;
+  initialUser?: AccountUserSummary | null;
 }
 
 export function AuthStatus({ locale, initialUser = null }: AuthStatusProps) {
-  const [user, setUser] = useState<AuthUserSummary | null>(initialUser);
+  const [user, setUser] = useState<AccountUserSummary | null>(initialUser);
   const [isLoading, setIsLoading] = useState(!initialUser);
 
   useEffect(() => {
@@ -52,26 +45,16 @@ export function AuthStatus({ locale, initialUser = null }: AuthStatusProps) {
   }
 
   if (isLoading) {
-    return <div className="hidden h-8 w-16 animate-pulse rounded-lg bg-secondary sm:block" aria-hidden />;
+    return <div className="hidden h-9 w-24 animate-pulse rounded-full bg-secondary sm:block" aria-hidden />;
   }
 
   if (!user) {
     return (
-      <Link href="/auth" locale={locale} className="hidden h-8 items-center rounded-lg border border-border bg-card px-3 text-xs font-medium transition hover:bg-secondary sm:flex">
+      <Link href="/auth" locale={locale} className="hidden h-9 items-center rounded-full border border-border bg-card px-4 text-xs font-semibold transition hover:bg-secondary sm:flex">
         {pick(locale, authStatusCopy.signIn)}
       </Link>
     );
   }
 
-  return (
-    <div className="hidden items-center gap-2 rounded-full border border-border bg-card py-1 ps-2 pe-1 sm:flex">
-      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-primary">
-        <UserRound className="h-3.5 w-3.5" />
-      </span>
-      <span className="max-w-24 truncate text-xs font-medium" title={user.email}>{user.name || user.email}</span>
-      <button type="button" onClick={logout} className="focus-ring inline-flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground transition hover:bg-secondary hover:text-foreground" aria-label={pick(locale, authStatusCopy.logout)}>
-        <LogOut className="h-3.5 w-3.5" />
-      </button>
-    </div>
-  );
+  return <AccountMenu locale={locale} user={user} onLogout={logout} />;
 }

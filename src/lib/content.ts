@@ -121,14 +121,71 @@ export const interviewQuestions: InterviewQuestion[] = [
 ];
 
 export const templates: TemplateItem[] = [
-  { id: "executive-clean", name: { en: "Executive Clean", ar: "تنفيذي نظيف" }, category: "executive", tags: ["ATS", "PDF"] },
-  { id: "modern-tech", name: { en: "Modern Tech", ar: "تقني حديث" }, category: "tech", tags: ["Tech", "ATS"] },
-  { id: "arabic-professional", name: { en: "Arabic Professional", ar: "عربي احترافي" }, category: "arabic", tags: ["RTL", "ATS"], rtlReady: true },
-  { id: "compact-ats", name: { en: "Compact ATS", ar: "ATS مختصر" }, category: "ats", tags: ["ATS", "Compact"] },
-  { id: "fresh-graduate", name: { en: "Fresh Graduate", ar: "خريج جديد" }, category: "entry", tags: ["Entry", "PDF"] },
-  { id: "creative-profile", name: { en: "Creative Profile", ar: "ملف إبداعي" }, category: "creative", tags: ["Creative", "Portfolio"] },
-  { id: "product-manager", name: { en: "Product Manager", ar: "مدير منتج" }, category: "executive", tags: ["PM", "Impact"] },
-  { id: "developer-focus", name: { en: "Developer Focus", ar: "مطور برمجيات" }, category: "tech", tags: ["GitHub", "Projects"] }
+  {
+    id: "executive-clean",
+    name: { en: "Executive Clean", ar: "تنفيذي نظيف" },
+    description: { en: "A senior, boardroom-style CV with clear hierarchy and strong evidence sections.", ar: "قالب تنفيذي بهرمية واضحة وأقسام دليل قوية للأدوار القيادية." },
+    category: "executive",
+    tags: ["Leadership", "ATS", "Clean"],
+    bestFor: { en: "Managers, founders, consultants, and senior specialists.", ar: "المدراء، المؤسسون، المستشارون، والمتخصصون أصحاب الخبرة." }
+  },
+  {
+    id: "modern-tech",
+    name: { en: "Modern Tech", ar: "تقني حديث" },
+    description: { en: "A polished two-column tech profile that keeps projects, skills, and contact data easy to scan.", ar: "قالب تقني بعمودين يعرض المشاريع والمهارات وبيانات التواصل بسرعة ووضوح." },
+    category: "tech",
+    tags: ["Tech", "Projects", "ATS"],
+    bestFor: { en: "Software engineers, SaaS builders, product engineers, and technical roles.", ar: "مهندسي البرمجيات، بناة SaaS، مهندسي المنتج، والأدوار التقنية." }
+  },
+  {
+    id: "arabic-professional",
+    name: { en: "Arabic Professional", ar: "عربي احترافي" },
+    description: { en: "RTL-first structure with Arabic spacing, contact clarity, and professional local-market feel.", ar: "قالب RTL أولًا بمسافات عربية مضبوطة ووضوح عالٍ لبيانات التواصل." },
+    category: "arabic",
+    tags: ["RTL", "Arabic", "ATS"],
+    bestFor: { en: "Arabic applications and local hiring workflows.", ar: "التقديمات العربية وسوق العمل المحلي." },
+    rtlReady: true
+  },
+  {
+    id: "compact-ats",
+    name: { en: "Compact ATS", ar: "ATS مختصر" },
+    description: { en: "One-page, low-noise layout optimized for parsing, keywords, and fast recruiter scanning.", ar: "قالب صفحة واحدة قليل التشويش ومناسب للقراءة الآلية والكلمات المفتاحية." },
+    category: "ats",
+    tags: ["ATS", "One page", "Dense"],
+    bestFor: { en: "Corporate portals, strict ATS systems, and applications with long job descriptions.", ar: "بوابات الشركات وأنظمة ATS الصارمة والوصف الوظيفي الطويل." }
+  },
+  {
+    id: "fresh-graduate",
+    name: { en: "Fresh Graduate", ar: "خريج جديد" },
+    description: { en: "A balanced early-career template that gives education, projects, and skills enough weight.", ar: "قالب لبداية المسار يعطي التعليم والمشاريع والمهارات وزنًا واضحًا." },
+    category: "entry",
+    tags: ["Entry", "Education", "Projects"],
+    bestFor: { en: "Internships, junior roles, and first professional CVs.", ar: "التدريب، الوظائف المبتدئة، وأول سيرة مهنية." }
+  },
+  {
+    id: "creative-profile",
+    name: { en: "Creative Profile", ar: "ملف إبداعي" },
+    description: { en: "A visual but disciplined profile for portfolio-driven roles without sacrificing readability.", ar: "قالب بصري منضبط للأدوار المعتمدة على البورتفوليو بدون التضحية بالوضوح." },
+    category: "creative",
+    tags: ["Portfolio", "Visual", "Readable"],
+    bestFor: { en: "Design, marketing, content, and portfolio-led applications.", ar: "التصميم، التسويق، المحتوى، والتقديمات المعتمدة على الأعمال." }
+  },
+  {
+    id: "product-manager",
+    name: { en: "Product Manager", ar: "مدير منتج" },
+    description: { en: "Impact-first layout for outcomes, roadmap ownership, cross-functional work, and metrics.", ar: "قالب يركز على الأثر والنتائج وملكية المنتج والعمل بين الفرق." },
+    category: "executive",
+    tags: ["Impact", "PM", "Metrics"],
+    bestFor: { en: "Product managers, growth roles, founders, and strategy positions.", ar: "مدراء المنتج، أدوار النمو، المؤسسين، والمناصب الاستراتيجية." }
+  },
+  {
+    id: "developer-focus",
+    name: { en: "Developer Focus", ar: "مطور برمجيات" },
+    description: { en: "Engineering-first template that highlights stack, shipped systems, repositories, and measurable impact.", ar: "قالب هندسي يبرز التقنيات والأنظمة المنجزة والمستودعات والأثر القابل للقياس." },
+    category: "tech",
+    tags: ["GitHub", "Systems", "Stack"],
+    bestFor: { en: "Backend, full-stack, DevOps, and platform engineering roles.", ar: "Backend، Full Stack، DevOps، وأدوار هندسة المنصات." }
+  }
 ];
 
 export const faqItems = [
@@ -292,7 +349,13 @@ export const studioCopy = {
     targetJobUrl: { en: "Target job URL", ar: "رابط الوظيفة" },
     privateNotes: { en: "Private notes", ar: "ملاحظات خاصة" },
     applicationStatus: { en: "Application status", ar: "حالة التقديم" },
+    jobSource: { en: "Job source", ar: "مصدر الوظيفة" },
+    appliedDate: { en: "Applied date", ar: "تاريخ التقديم" },
+    interviewDate: { en: "Interview date", ar: "تاريخ المقابلة" },
     followUpDate: { en: "Follow-up date", ar: "تاريخ المتابعة" },
+    recruiterName: { en: "Recruiter name", ar: "اسم مسؤول التوظيف" },
+    recruiterEmail: { en: "Recruiter email", ar: "بريد مسؤول التوظيف" },
+    nextAction: { en: "Next action", ar: "الإجراء التالي" },
     newVersion: { en: "New version", ar: "نسخة جديدة" },
     duplicateVersion: { en: "Duplicate", ar: "تكرار" },
     deleteVersion: { en: "Delete", ar: "حذف" },
@@ -309,7 +372,13 @@ export const studioCopy = {
     deleteBlocked: { en: "Keep at least one version.", ar: "يجب إبقاء نسخة واحدة على الأقل." },
     companyPlaceholder: { en: "e.g., Stripe", ar: "مثلاً: شركة تقنية" },
     jobUrlPlaceholder: { en: "https://company.com/jobs/...", ar: "https://company.com/jobs/..." },
-    notesPlaceholder: { en: "Why this role matters, salary range, recruiter notes...", ar: "سبب أهمية الوظيفة، الراتب المتوقع، ملاحظات مسؤول التوظيف..." }
+    notesPlaceholder: { en: "Why this role matters, salary range, recruiter notes...", ar: "سبب أهمية الوظيفة، الراتب المتوقع، ملاحظات مسؤول التوظيف..." },
+    jobSourcePlaceholder: { en: "LinkedIn, Indeed, company site...", ar: "LinkedIn، موقع الشركة، منصة توظيف..." },
+    recruiterNamePlaceholder: { en: "Recruiter or hiring manager", ar: "اسم مسؤول التوظيف أو المدير" },
+    recruiterEmailPlaceholder: { en: "recruiter@company.com", ar: "recruiter@company.com" },
+    nextActionPlaceholder: { en: "Send follow-up, prepare portfolio, confirm interview...", ar: "إرسال متابعة، تجهيز أعمال، تأكيد مقابلة..." },
+    trackingTitle: { en: "Application tracking", ar: "متابعة التقديم" },
+    trackingDescription: { en: "Keep the next action, recruiter details, and dates next to the resume version.", ar: "احتفظ بالإجراء التالي وبيانات مسؤول التوظيف والتواريخ بجانب نسخة السيرة." }
   },
   assistantGreeting: {
     en: "Start with any field, then ask ApplyKit AI to improve the selected section. The live preview updates as you edit.",
