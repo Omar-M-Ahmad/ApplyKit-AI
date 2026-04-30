@@ -97,7 +97,16 @@
     "sourceLocal": "Generated with local fallback",
     "kit": "Kit",
     "saveAnswer": "Save answer",
-    "saveAndContinue": "Save & continue"
+    "saveAndContinue": "Save & continue",
+    "workspaceFlowTitle": "Build, optimize, then export.",
+    "workspaceFlowSubtitle": "Use the three steps below as a clear workflow. Each step opens the right panel automatically.",
+    "stepInterviewDescription": "Answer focused questions and keep the live resume preview updated.",
+    "stepInterviewHelper": "Opens interview + resume preview",
+    "stepOptimizeDescription": "Check ATS signals, missing keywords, weak bullets, and job fit.",
+    "stepOptimizeHelper": "Opens ATS review",
+    "stepFinalizeDescription": "Review LinkedIn, cover letter, and the full application kit before export.",
+    "stepFinalizeHelper": "Opens application kit",
+    "exportMenu": "Export"
   },
   "FAQ": {
     "docGoal": "Answer the objections customers usually have before using an AI resume tool.",

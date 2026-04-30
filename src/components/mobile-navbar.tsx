@@ -38,7 +38,7 @@ export function MobileNavbar({ locale, items, startLabel, accountLabel, menuLabe
   }, []);
 
   return (
-    <div className="lg:hidden">
+    <div className="xl:hidden">
       <button
         type="button"
         className="focus-ring inline-flex h-9 w-9 items-center justify-center rounded-lg bg-secondary text-secondary-foreground transition hover:bg-accent"
@@ -53,7 +53,7 @@ export function MobileNavbar({ locale, items, startLabel, accountLabel, menuLabe
       <div
         id="mobile-navigation"
         className={cn(
-          "absolute inset-x-4 top-[78px] origin-top rounded-2xl border border-border bg-card p-3 shadow-2xl backdrop-blur-xl transition duration-150",
+          "absolute inset-x-4 top-[78px] origin-top rounded-2xl border border-border bg-card/98 p-3 shadow-2xl backdrop-blur-xl transition duration-150 sm:start-auto sm:end-6 sm:w-[360px]",
           isOpen ? "scale-100 opacity-100" : "pointer-events-none scale-95 opacity-0"
         )}
       >

@@ -350,3 +350,37 @@ pnpm install
 pnpm typecheck
 pnpm build
 ```
+
+## Phase 9 — Responsive Navigation, Workflow UX & Competitive Resume Signals
+
+This phase focuses on the parts users notice immediately: responsive navigation, the Studio workflow, and clearer resume-quality signals.
+
+Added/fixed:
+
+- Fixed logged-in navbar crowding on tablet/mobile widths by moving account controls behind the mobile menu until `xl` screens.
+- Kept the desktop navigation stable at wide widths and prevented medium-screen overlap.
+- Rebuilt the Studio top workflow card into three clickable stages:
+  - Interview opens the guided interview and resume preview.
+  - Optimize opens ATS review and job-match analysis.
+  - Finalize opens the application kit for export.
+- Moved export actions into a compact menu so the Studio header stays clean.
+- Added application tracking metadata per resume version:
+  - Application status
+  - Follow-up date
+- Showed status and follow-up data in Dashboard and Application Kit output.
+- Added recruiter-readiness signals inspired by mature resume tools:
+  - Evidence score
+  - Formatting score
+  - Recruiter scan score
+  - Keyword context score
+  - Risk signals
+- Added `NEXT_PUBLIC_LAUNCH_FREE_MODE` so the product can run as a generous free beta before paid limits are gradually enabled.
+- Fixed stale imports for `rateLimitError` so AI/chat/PDF API routes import API errors from `src/lib/server/http.ts`.
+
+Recommended checks:
+
+```bash
+pnpm install
+pnpm typecheck
+pnpm build
+```

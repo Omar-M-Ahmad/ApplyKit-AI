@@ -22,10 +22,10 @@ export async function Navbar({ locale }: { locale: Locale }) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/80 bg-background/88 backdrop-blur-xl no-print">
-      <div className="relative mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="relative mx-auto flex min-h-[72px] max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <AppLogo locale={locale} />
 
-        <nav className="hidden items-center gap-1 rounded-full border border-border bg-card p-1 shadow-sm lg:flex" aria-label="Main navigation">
+        <nav className="hidden min-w-0 items-center gap-1 rounded-full border border-border bg-card p-1 shadow-sm xl:flex" aria-label="Main navigation">
           {visibleItems.map((item) => (
             <Link
               key={item.href}
@@ -38,14 +38,16 @@ export async function Navbar({ locale }: { locale: Locale }) {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <LanguageSwitch label={t("language")} />
           <ThemeToggle label={t("theme")} />
-          <AuthStatus locale={locale} initialUser={user ? { name: user.name, email: user.email, role: user.role, plan: user.plan } : null} />
+          <div className="hidden xl:block">
+            <AuthStatus locale={locale} initialUser={user ? { name: user.name, email: user.email, role: user.role, plan: user.plan } : null} />
+          </div>
           <Link
             href="/studio"
             locale={locale}
-            className="hidden h-8 items-center rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground transition hover:bg-primary/90 sm:flex"
+            className="hidden h-8 items-center rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground transition hover:bg-primary/90 xl:flex"
           >
             {t("start")}
           </Link>

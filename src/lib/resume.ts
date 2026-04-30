@@ -9,6 +9,7 @@ import type {
   ResumeDraft,
   ResumeScoreBreakdown,
   ResumeTemplateId,
+  RecruiterReadiness,
   ResumeVersion,
   WritingIssue
 } from "./types";
@@ -27,7 +28,9 @@ export const emptyApplicationMetadata: ApplicationMetadata = {
   targetCompany: "",
   targetJobUrl: "",
   privateNotes: "",
-  selectedTemplateId: DEFAULT_TEMPLATE_ID
+  selectedTemplateId: DEFAULT_TEMPLATE_ID,
+  applicationStatus: "draft",
+  followUpDate: ""
 };
 
 const defaultRoleKeywords = ["React", "Node.js", "AWS", "CI/CD", "Kubernetes", "Microservices"];
@@ -79,8 +82,15 @@ export function normalizeApplicationMetadata(input?: Partial<ApplicationMetadata
     targetCompany: typeof input?.targetCompany === "string" ? input.targetCompany : "",
     targetJobUrl: typeof input?.targetJobUrl === "string" ? input.targetJobUrl : "",
     privateNotes: typeof input?.privateNotes === "string" ? input.privateNotes : "",
-    selectedTemplateId: normalizeTemplateId(input?.selectedTemplateId)
+    selectedTemplateId: normalizeTemplateId(input?.selectedTemplateId),
+    applicationStatus: normalizeApplicationStatus(input?.applicationStatus),
+    followUpDate: typeof input?.followUpDate === "string" ? input.followUpDate : ""
   };
+}
+
+export function normalizeApplicationStatus(input: unknown): ApplicationMetadata["applicationStatus"] {
+  const statuses: ApplicationMetadata["applicationStatus"][] = ["draft", "saved", "applied", "interviewing", "offer", "rejected"];
+  return typeof input === "string" && statuses.includes(input as ApplicationMetadata["applicationStatus"]) ? input as ApplicationMetadata["applicationStatus"] : "draft";
 }
 
 export function normalizeTemplateId(input: unknown): ResumeTemplateId {
@@ -184,6 +194,37 @@ export function getResumeScoreBreakdown(draft: ResumeDraft): ResumeScoreBreakdow
   const score = Math.max(35, Math.min(98, Math.round((structure * 0.35) + (keywordCoverage * 0.35) + (measurableImpact * 0.2) + (contact * 0.1))));
 
   return { score, structure, keywordCoverage, measurableImpact, contact };
+}
+
+
+export function getRecruiterReadiness(draft: ResumeDraft): RecruiterReadiness {
+  const searchable = getSearchableResumeText(draft);
+  const hasMetrics = /\d|%|percent|users|revenue|cost|time|hours|days|مستخدم|نسبة|ساعة|أيام/.test(draft.achievements);
+  const hasJobDescription = draft.jobDescription.trim().length > 80;
+  const keywordInsights = getKeywordInsights(draft);
+  const presentKeywords = keywordInsights.filter((item) => item.present).length;
+  const keywordContextScore = keywordInsights.length ? Math.round((presentKeywords / keywordInsights.length) * 100) : 60;
+  const genericCount = genericPhrases.reduce((count, phrase) => count + (searchable.includes(phrase) ? 1 : 0), 0);
+  const longSections = [draft.projects, draft.achievements, draft.careerGoal].filter((value) => value.length > 900).length;
+
+  const evidenceScore = hasMetrics ? 88 : 45;
+  const formattingScore = Math.max(45, 96 - (longSections * 18) - (genericCount * 8));
+  const recruiterScanScore = Math.round((getCompletedCount(draft) / interviewQuestions.length) * 55 + (hasMetrics ? 25 : 0) + (draft.email && draft.phone ? 20 : 0));
+  const risks = [
+    !hasMetrics ? "Missing measurable proof in achievements" : "",
+    !hasJobDescription ? "Target job description is too short for strong matching" : "",
+    genericCount ? "Generic phrasing reduces recruiter trust" : "",
+    keywordContextScore < 65 ? "Important keywords need stronger context" : "",
+    longSections ? "Some sections may be too dense for fast scanning" : ""
+  ].filter(Boolean);
+
+  return {
+    evidenceScore: Math.min(98, Math.max(20, evidenceScore)),
+    formattingScore: Math.min(98, Math.max(20, formattingScore)),
+    recruiterScanScore: Math.min(98, Math.max(20, recruiterScanScore)),
+    keywordContextScore: Math.min(98, Math.max(20, keywordContextScore)),
+    risks
+  };
 }
 
 export function getAtsScore(draft: ResumeDraft) {
@@ -458,6 +499,8 @@ export function buildApplicationKitText({
         title: "حزمة التقديم",
         company: "الشركة المستهدفة",
         jobUrl: "رابط الوظيفة",
+        status: "حالة التقديم",
+        followUp: "موعد المتابعة",
         candidate: "المرشح",
         role: "الدور المستهدف",
         contact: "التواصل",
@@ -473,6 +516,8 @@ export function buildApplicationKitText({
         title: "Application Kit",
         company: "Target company",
         jobUrl: "Job URL",
+        status: "Application status",
+        followUp: "Follow-up date",
         candidate: "Candidate",
         role: "Target role",
         contact: "Contact",
@@ -494,6 +539,8 @@ export function buildApplicationKitText({
     "= ".repeat(Math.max(8, labels.title.length)).trim(),
     `${labels.company}: ${metadata.targetCompany || (locale === "ar" ? "غير محددة" : "Not set")}`,
     `${labels.jobUrl}: ${metadata.targetJobUrl || (locale === "ar" ? "غير مضاف" : "Not added")}`,
+    `${labels.status}: ${formatApplicationStatus(metadata.applicationStatus, locale)}`,
+    `${labels.followUp}: ${metadata.followUpDate || (locale === "ar" ? "غير محدد" : "Not set")}`,
     `${labels.candidate}: ${draft.fullName}`,
     `${labels.role}: ${draft.targetRole}`,
     `${labels.contact}: ${draft.email} | ${draft.phone} | ${draft.linkedin}`,
@@ -513,6 +560,19 @@ export function buildApplicationKitText({
     `## ${labels.notes}`,
     metadata.privateNotes || (locale === "ar" ? "لا توجد ملاحظات." : "No notes.")
   ].join("\n");
+}
+
+function formatApplicationStatus(status: ApplicationMetadata["applicationStatus"], locale: "en" | "ar") {
+  const labels: Record<ApplicationMetadata["applicationStatus"], { en: string; ar: string }> = {
+    draft: { en: "Draft", ar: "مسودة" },
+    saved: { en: "Saved", ar: "محفوظة" },
+    applied: { en: "Applied", ar: "تم التقديم" },
+    interviewing: { en: "Interviewing", ar: "مرحلة المقابلات" },
+    offer: { en: "Offer", ar: "عرض عمل" },
+    rejected: { en: "Rejected", ar: "مرفوضة" }
+  };
+
+  return labels[status]?.[locale] || labels.draft[locale];
 }
 
 export function buildSummary(draft: ResumeDraft, locale: "en" | "ar") {

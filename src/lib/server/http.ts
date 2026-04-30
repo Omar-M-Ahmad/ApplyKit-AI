@@ -18,15 +18,16 @@ export function planLimitError(message = "Your current plan limit has been reach
   return validationError(message, 402, "plan_limit_reached");
 }
 
-export function rateLimitError(message = "Too many requests. Please try again later.") {
-  return Response.json(
-    {
-      ok: false,
-      error: message,
-      code: "RATE_LIMITED",
-    },
-    { status: 429 },
-  );
+export function rateLimitError(resetAtOrMessage?: number | string) {
+  const message = typeof resetAtOrMessage === "string" ? resetAtOrMessage : "Too many requests. Please try again later.";
+  const body = {
+    ok: false,
+    error: message,
+    code: "RATE_LIMITED",
+    resetAt: typeof resetAtOrMessage === "number" ? resetAtOrMessage : undefined
+  };
+
+  return NextResponse.json(body, { status: 429 });
 }
 
 export async function readJsonBody<T>(request: Request): Promise<T> {

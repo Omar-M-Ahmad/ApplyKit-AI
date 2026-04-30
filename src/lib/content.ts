@@ -291,6 +291,8 @@ export const studioCopy = {
     targetCompany: { en: "Target company", ar: "الشركة المستهدفة" },
     targetJobUrl: { en: "Target job URL", ar: "رابط الوظيفة" },
     privateNotes: { en: "Private notes", ar: "ملاحظات خاصة" },
+    applicationStatus: { en: "Application status", ar: "حالة التقديم" },
+    followUpDate: { en: "Follow-up date", ar: "تاريخ المتابعة" },
     newVersion: { en: "New version", ar: "نسخة جديدة" },
     duplicateVersion: { en: "Duplicate", ar: "تكرار" },
     deleteVersion: { en: "Delete", ar: "حذف" },
@@ -374,6 +376,13 @@ export const studioCopy = {
     matchHint: { en: "Good alignment", ar: "توافق جيد" },
     missingHint: { en: "Needs attention", ar: "تحتاج انتباه" },
     scoreBreakdown: { en: "Score Breakdown", ar: "تفصيل الدرجة" },
+    recruiterReadiness: { en: "Recruiter readiness", ar: "جاهزية مسؤول التوظيف" },
+    recruiterReadinessHint: { en: "A practical scan inspired by mature resume tools: proof, scanability, formatting risk, and keyword context.", ar: "فحص عملي مستوحى من أدوات السيرة الناضجة: الدليل، سهولة القراءة، مخاطر التنسيق، وسياق الكلمات." },
+    evidenceScore: { en: "Evidence", ar: "الدليل" },
+    formattingScore: { en: "Formatting", ar: "التنسيق" },
+    recruiterScanScore: { en: "Recruiter scan", ar: "قراءة التوظيف" },
+    keywordContextScore: { en: "Keyword context", ar: "سياق الكلمات" },
+    riskSignals: { en: "Risk signals", ar: "إشارات الخطر" },
     structure: { en: "Structure", ar: "البنية" },
     keywordCoverage: { en: "Keyword coverage", ar: "تغطية الكلمات" },
     measurableImpact: { en: "Measurable impact", ar: "الأثر القابل للقياس" },
@@ -445,7 +454,7 @@ export const pricingPageCopy = {
     { en: "Clean PDF-ready export", ar: "تصدير PDF نظيف" }
   ],
   faqs: [
-    { q: { en: "Can users start without paying?", ar: "هل يمكن البدء بدون دفع؟" }, a: { en: "Yes. The free plan should let users build one useful application kit before upgrading.", ar: "نعم. الخطة المجانية يجب أن تسمح ببناء حزمة تقديم مفيدة واحدة قبل الترقية." } },
+    { q: { en: "Can users start without paying?", ar: "هل يمكن البدء بدون دفع؟" }, a: { en: "Yes. For launch, keep the product free enough to create habit and collect feedback before introducing paid limits.", ar: "نعم. في مرحلة الإطلاق اجعل المنتج مجانيًا بما يكفي لبناء عادة استخدام وجمع ملاحظات قبل تفعيل الحدود المدفوعة." } },
     { q: { en: "When should Pro be offered?", ar: "متى تظهر قيمة Pro؟" }, a: { en: "When users need multiple versions, better job matching, and repeat exports for several applications.", ar: "عندما يحتاج المستخدم نسخًا متعددة، مطابقة أقوى، وتصديرًا متكررًا لعدة وظائف." } },
     { q: { en: "Should the product guarantee hiring?", ar: "هل يجب ضمان التوظيف؟" }, a: { en: "No. Promise stronger presentation and better alignment, not guaranteed interviews or offers.", ar: "لا. اضمن تحسين العرض والملاءمة، وليس مقابلات أو عروض عمل مؤكدة." } }
   ]
@@ -456,14 +465,14 @@ export const pricingPlans = [
     id: "free",
     name: { en: "Free", ar: "مجاني" },
     price: "$0",
-    description: { en: "For building one focused application kit.", ar: "لبناء حزمة تقديم واحدة مركزة." },
+    description: { en: "Free public beta while the product earns traction.", ar: "نسخة مجانية عامة أثناء بناء الشهرة والتجربة." },
     ctaKey: "startFree",
     highlighted: false,
     features: [
-      { en: "1 resume version", ar: "نسخة سيرة واحدة" },
+      { en: "Generous free beta access", ar: "وصول مجاني واسع في مرحلة الإطلاق" },
       { en: "AI interview workspace", ar: "مساحة مقابلة AI" },
       { en: "Basic ATS review", ar: "مراجعة ATS أساسية" },
-      { en: "Browser PDF export", ar: "تصدير PDF من المتصفح" }
+      { en: "Resume, cover letter, and kit export", ar: "تصدير السيرة والخطاب والحزمة" }
     ]
   },
   {

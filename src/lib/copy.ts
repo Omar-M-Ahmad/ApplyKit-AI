@@ -1,4 +1,4 @@
-import type { LocalizedText, TemplateCategory } from "./types";
+import type { ApplicationStatus, LocalizedText, TemplateCategory } from "./types";
 
 export const authCopy = {
   badge: { en: "Account", ar: "الحساب" },
@@ -58,14 +58,25 @@ export const dashboardCopy = {
   plan: { en: "Plan", ar: "الخطة" },
   usage: { en: "Usage", ar: "الاستخدام" },
   unlimited: { en: "Unlimited", ar: "غير محدود" },
-  upgrade: { en: "Upgrade", ar: "ترقية" }
+  upgrade: { en: "Upgrade", ar: "ترقية" },
+  status: { en: "Status", ar: "الحالة" },
+  followUp: { en: "Follow-up", ar: "المتابعة" }
 } satisfies Record<string, LocalizedText>;
+
+export const applicationStatusLabels: Record<ApplicationStatus, LocalizedText> = {
+  draft: { en: "Draft", ar: "مسودة" },
+  saved: { en: "Saved", ar: "محفوظة" },
+  applied: { en: "Applied", ar: "تم التقديم" },
+  interviewing: { en: "Interviewing", ar: "مرحلة المقابلات" },
+  offer: { en: "Offer", ar: "عرض عمل" },
+  rejected: { en: "Rejected", ar: "مرفوضة" }
+};
 
 export const planCopy = {
   usageTitle: { en: "Plan usage", ar: "استخدام الخطة" },
   usageDescription: {
-    en: "Free accounts are intentionally limited so the product can support a clear Pro upgrade later.",
-    ar: "الحسابات المجانية محدودة عمدًا حتى يكون مسار الترقية إلى Pro واضحًا لاحقًا."
+    en: "Launch free mode can keep limits open while the product earns trust; turn limits back on later for paid tiers.",
+    ar: "يمكن لوضع الإطلاق المجاني إبقاء الحدود مفتوحة حتى يكتسب المنتج الثقة؛ ثم تعيد تفعيل الحدود لاحقًا للخطط المدفوعة."
   },
   resumeVersions: { en: "Resume versions", ar: "نسخ السيرة" },
   aiJobAnalyses: { en: "AI job analyses", ar: "تحليلات الوظيفة بالذكاء الاصطناعي" },

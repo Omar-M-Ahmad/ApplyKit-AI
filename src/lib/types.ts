@@ -1,5 +1,7 @@
 export type AppLocale = "en" | "ar";
 export type OutputTab = "resume" | "linkedin" | "cover" | "ats" | "kit";
+export type WorkflowStage = "interview" | "optimize" | "finalize";
+export type ApplicationStatus = "draft" | "saved" | "applied" | "interviewing" | "offer" | "rejected";
 export type TemplateCategory = "all" | "ats" | "tech" | "executive" | "creative" | "arabic" | "entry";
 export type PlanId = "free" | "pro" | "team";
 export type ResumeTemplateId = "executive-clean" | "modern-tech" | "arabic-professional" | "compact-ats" | "fresh-graduate" | "creative-profile" | "product-manager" | "developer-focus";
@@ -41,6 +43,8 @@ export interface ApplicationMetadata {
   targetJobUrl: string;
   privateNotes: string;
   selectedTemplateId: ResumeTemplateId;
+  applicationStatus: ApplicationStatus;
+  followUpDate: string;
 }
 
 export interface ResumeVersion {
@@ -113,6 +117,14 @@ export interface ResumeScoreBreakdown {
   keywordCoverage: number;
   measurableImpact: number;
   contact: number;
+}
+
+export interface RecruiterReadiness {
+  evidenceScore: number;
+  formattingScore: number;
+  recruiterScanScore: number;
+  keywordContextScore: number;
+  risks: string[];
 }
 
 export interface WritingIssue {

@@ -39,7 +39,7 @@ import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { ResumeTemplatePreview } from "@/components/templates/resume-template-preview";
 import { Link, type Locale } from "@/i18n/routing";
-import { planCopy } from "@/lib/copy";
+import { applicationStatusLabels, planCopy } from "@/lib/copy";
 import { interviewQuestions, studioCopy, templates } from "@/lib/content";
 import {
   buildApplicationKitText,
@@ -56,10 +56,10 @@ import {
   findWeakBullets,
   getAtsScore,
   getCompletedCount,
-  getInitials,
   getJobMatch,
   getKeywordInsights,
   getMissingKeywords,
+  getRecruiterReadiness,
   getResumeScoreBreakdown,
   getTargetKeywords,
   LEGACY_DRAFT_STORAGE_KEY,
@@ -71,7 +71,7 @@ import {
   normalizeTemplateId
 } from "@/lib/resume";
 import { canCreateResumeVersion, getPlanDefinition, getPlanUsage, normalizePlanId } from "@/lib/plans";
-import type { AiChatResponse, ApplicationMetadata, ChatMessage, JobMatchAnalysis, OutputTab, ResumeDraft, ResumeTemplateId, ResumeVersion } from "@/lib/types";
+import type { AiChatResponse, ApplicationMetadata, ApplicationStatus, ChatMessage, JobMatchAnalysis, OutputTab, ResumeDraft, ResumeTemplateId, ResumeVersion, WorkflowStage } from "@/lib/types";
 import { getTextDirection, pick } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { exportApplicationKitPdf, exportCoverLetterPdf, exportResumePdf } from "@/lib/pdf-export";
@@ -83,6 +83,8 @@ interface AuthUser {
   plan?: string;
   role?: string;
 }
+
+const applicationStatuses: ApplicationStatus[] = ["draft", "saved", "applied", "interviewing", "offer", "rejected"];
 
 const iconMap = {
   user: User,
@@ -108,6 +110,7 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
   const [activeVersionId, setActiveVersionId] = useState(versions[0]?.id || "");
   const [expandedId, setExpandedId] = useState<keyof ResumeDraft>("fullName");
   const [activeTab, setActiveTab] = useState<OutputTab>("resume");
+  const [activeStage, setActiveStage] = useState<WorkflowStage>("interview");
   const [chatInput, setChatInput] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [error, setError] = useState("");
@@ -266,6 +269,24 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
       }
     };
   }, [versions, activeVersionId, authUser, hasLoadedVersions]);
+
+  function changeWorkflowStage(stage: WorkflowStage) {
+    setActiveStage(stage);
+
+    if (stage === "interview") {
+      const firstIncomplete = interviewQuestions.find((question) => !draft[question.id]?.trim());
+      setExpandedId(firstIncomplete?.id || "fullName");
+      setActiveTab("resume");
+      return;
+    }
+
+    if (stage === "optimize") {
+      setActiveTab("ats");
+      return;
+    }
+
+    setActiveTab("kit");
+  }
 
   function selectActiveVersion(id: string) {
     activeVersionIdRef.current = id;
@@ -543,8 +564,19 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
       metadata
     });
 
-    setVersions((current) => [...current, optimized]);
+    if (!canCreateMoreVersions) {
+      setSaveStatus(pick(locale, planCopy.limitReached));
+      return;
+    }
+
+    setVersions((current) => {
+      const next = [...current, optimized];
+      versionsRef.current = next;
+      return next;
+    });
+    activeVersionIdRef.current = optimized.id;
     setActiveVersionId(optimized.id);
+    setActiveStage("interview");
     setActiveTab("resume");
     setSaveStatus(pick(locale, studioCopy.versions.optimizedCreated));
   }
@@ -605,6 +637,8 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
         atsScore={atsScore}
         jobMatch={jobMatch}
         missingCount={missingKeywords.length}
+        activeStage={activeStage}
+        onStageChange={changeWorkflowStage}
         onSave={saveDraft}
         onPrint={printPage}
         onExportResumePdf={() => void exportPdf("resume")}
@@ -667,7 +701,10 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
           draft={draft}
           metadata={metadata}
           activeTab={activeTab}
-          setActiveTab={setActiveTab}
+          setActiveTab={(tab) => {
+            setActiveTab(tab);
+            setActiveStage(tab === "ats" ? "optimize" : tab === "kit" || tab === "cover" || tab === "linkedin" ? "finalize" : "interview");
+          }}
           atsScore={atsScore}
           jobMatch={jobMatch}
           missingKeywords={missingKeywords}
@@ -683,13 +720,15 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
   );
 }
 
-function TopWorkspaceBar({ locale, progress, atsScore, jobMatch, missingCount, onSave, onPrint, onExportResumePdf, onExportCoverPdf, onExportKitPdf, onExportKit, saveLabel, printLabel, exportResumeLabel, exportCoverLabel, exportKitPdfLabel, exportKitLabel, cloudLabel, isCloudSaving, planLabel }: {
+function TopWorkspaceBar({ locale, progress, atsScore, jobMatch, missingCount, activeStage, onStageChange, onSave, onPrint, onExportResumePdf, onExportCoverPdf, onExportKitPdf, onExportKit, saveLabel, printLabel, exportResumeLabel, exportCoverLabel, exportKitPdfLabel, exportKitLabel, cloudLabel, isCloudSaving, planLabel }: {
   locale: Locale;
   progress: number;
   atsScore: number;
   jobMatch: number;
   missingCount: number;
-  onSave: () => void;
+  activeStage: WorkflowStage;
+  onStageChange: (stage: WorkflowStage) => void;
+  onSave: () => void | Promise<void>;
   onPrint: () => void;
   onExportResumePdf: () => void;
   onExportCoverPdf: () => void;
@@ -706,34 +745,85 @@ function TopWorkspaceBar({ locale, progress, atsScore, jobMatch, missingCount, o
   planLabel: string;
 }) {
   const t = useTranslations("Studio");
-  const steps = [t("stepInterview"), t("stepOptimize"), t("stepFinalize")];
+  const steps: Array<{ id: WorkflowStage; label: string; description: string; helper: string }> = [
+    { id: "interview", label: t("stepInterview"), description: t("stepInterviewDescription"), helper: t("stepInterviewHelper") },
+    { id: "optimize", label: t("stepOptimize"), description: t("stepOptimizeDescription"), helper: t("stepOptimizeHelper") },
+    { id: "finalize", label: t("stepFinalize"), description: t("stepFinalizeDescription"), helper: t("stepFinalizeHelper") }
+  ];
 
   return (
-    <Card className="no-print flex flex-col gap-4 p-4 lg:flex-row lg:items-center lg:justify-between">
-      <div className="flex flex-wrap items-center gap-2">
-        {steps.map((step, index) => (
-          <div key={step} className="flex items-center gap-2 rounded-full bg-secondary px-3 py-1.5 text-xs font-medium text-muted-foreground">
-            <span className={cn("flex h-5 w-5 items-center justify-center rounded-full text-[10px]", index === 0 ? "bg-primary text-primary-foreground" : "bg-card")}>{index + 1}</span>
-            {step}
+    <Card className="no-print overflow-hidden p-0">
+      <div className="grid gap-4 border-b border-border bg-secondary/40 p-4 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone="primary">{planLabel}</Badge>
+            <Badge tone={isCloudSaving ? "warning" : "muted"}>{isCloudSaving ? pick(locale, studioCopy.versions.syncing) : cloudLabel}</Badge>
           </div>
-        ))}
+          <h2 className="mt-3 text-lg font-bold tracking-tight">{t("workspaceFlowTitle")}</h2>
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">{t("workspaceFlowSubtitle")}</p>
+        </div>
+
+        <div className="grid gap-2 sm:grid-cols-3" role="tablist" aria-label={t("workspaceFlowTitle")}>
+          {steps.map((step, index) => {
+            const active = activeStage === step.id;
+            return (
+              <button
+                key={step.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => onStageChange(step.id)}
+                className={cn(
+                  "focus-ring rounded-2xl border p-3 text-start transition hover:-translate-y-0.5",
+                  active ? "border-primary bg-background shadow-sm" : "border-border bg-card/60 hover:border-primary/40"
+                )}
+              >
+                <div className="flex items-center gap-2">
+                  <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold", active ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground")}>{index + 1}</span>
+                  <span className="text-sm font-semibold">{step.label}</span>
+                </div>
+                <p className="mt-2 text-xs leading-5 text-muted-foreground">{step.description}</p>
+                <p className="mt-1 text-[11px] font-medium text-primary">{step.helper}</p>
+              </button>
+            );
+          })}
+        </div>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge tone="success">{t("atsScore")}: {atsScore}</Badge>
-        <Badge tone="primary">{t("jobMatch")}: {jobMatch}%</Badge>
-        <Badge tone={missingCount ? "warning" : "success"}>{t("missingKeywords")}: {missingCount}</Badge>
-        <Badge tone={isCloudSaving ? "warning" : "muted"}>{isCloudSaving ? pick(locale, studioCopy.versions.syncing) : cloudLabel}</Badge>
-        <Badge tone="primary">{planLabel}</Badge>
-        <Button type="button" variant="secondary" size="sm" onClick={onSave}><Save className="h-3.5 w-3.5" /> {saveLabel}</Button>
-        <Button type="button" variant="secondary" size="sm" onClick={onPrint}><Printer className="h-3.5 w-3.5" /> {printLabel}</Button>
-        <Button type="button" size="sm" onClick={onExportResumePdf}><Download className="h-3.5 w-3.5" /> {exportResumeLabel}</Button>
-        <Button type="button" variant="secondary" size="sm" onClick={onExportCoverPdf}><FileText className="h-3.5 w-3.5" /> {exportCoverLabel}</Button>
-        <Button type="button" variant="secondary" size="sm" onClick={onExportKitPdf}><FileText className="h-3.5 w-3.5" /> {exportKitPdfLabel}</Button>
-        <Button type="button" variant="ghost" size="sm" onClick={onExportKit}>{exportKitLabel}</Button>
+
+      <div className="grid gap-3 p-4 xl:grid-cols-[1fr_auto] xl:items-center">
+        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+          <WorkspaceMetric label={t("completed")} value={`${progress}%`} tone="primary" />
+          <WorkspaceMetric label={t("atsScore")} value={atsScore.toString()} tone="success" />
+          <WorkspaceMetric label={t("jobMatch")} value={`${jobMatch}%`} tone="primary" />
+          <WorkspaceMetric label={t("missingKeywords")} value={missingCount.toString()} tone={missingCount ? "warning" : "success"} />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 xl:justify-end">
+          <Button type="button" size="sm" onClick={onSave}><Save className="h-3.5 w-3.5" /> {saveLabel}</Button>
+          <Button type="button" variant="secondary" size="sm" onClick={onPrint}><Printer className="h-3.5 w-3.5" /> {printLabel}</Button>
+          <details className="group relative">
+            <summary className="focus-ring inline-flex h-9 cursor-pointer list-none items-center justify-center gap-2 rounded-lg border border-border bg-background px-3 text-xs font-medium transition hover:bg-secondary">
+              <Download className="h-3.5 w-3.5" /> {t("exportMenu")}
+            </summary>
+            <div className="absolute end-0 top-11 z-20 grid min-w-52 gap-1 rounded-xl border border-border bg-card p-2 shadow-xl">
+              <button type="button" onClick={onExportResumePdf} className="rounded-lg px-3 py-2 text-start text-xs font-medium hover:bg-secondary">{exportResumeLabel}</button>
+              <button type="button" onClick={onExportCoverPdf} className="rounded-lg px-3 py-2 text-start text-xs font-medium hover:bg-secondary">{exportCoverLabel}</button>
+              <button type="button" onClick={onExportKitPdf} className="rounded-lg px-3 py-2 text-start text-xs font-medium hover:bg-secondary">{exportKitPdfLabel}</button>
+              <button type="button" onClick={onExportKit} className="rounded-lg px-3 py-2 text-start text-xs font-medium hover:bg-secondary">{exportKitLabel}</button>
+            </div>
+          </details>
+        </div>
       </div>
-      <span className="sr-only">{locale}</span>
-      <span className="sr-only">{progress}</span>
     </Card>
+  );
+}
+
+function WorkspaceMetric({ label, value, tone }: { label: string; value: string; tone: "primary" | "success" | "warning" }) {
+  return (
+    <div className="rounded-xl border border-border bg-background p-3">
+      <p className="text-[11px] text-muted-foreground">{label}</p>
+      <p className={cn("mt-1 text-lg font-extrabold", tone === "success" && "text-success", tone === "warning" && "text-warning", tone === "primary" && "text-primary")}>{value}</p>
+    </div>
   );
 }
 
@@ -846,6 +936,27 @@ function VersionManager({
             </select>
           </label>
 
+          <label className="text-xs text-muted-foreground">
+            {pick(locale, copy.applicationStatus)}
+            <select
+              value={metadata.applicationStatus}
+              onChange={(event) => updateMetadata("applicationStatus", event.target.value as ApplicationStatus)}
+              className="focus-ring mt-1 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+            >
+              {applicationStatuses.map((status) => (
+                <option key={status} value={status}>{pick(locale, applicationStatusLabels[status])}</option>
+              ))}
+            </select>
+          </label>
+          <label className="text-xs text-muted-foreground">
+            {pick(locale, copy.followUpDate)}
+            <input
+              type="date"
+              value={metadata.followUpDate}
+              onChange={(event) => updateMetadata("followUpDate", event.target.value)}
+              className="focus-ring mt-1 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+            />
+          </label>
           <label className="text-xs text-muted-foreground md:col-span-2">
             {pick(locale, copy.privateNotes)}
             <textarea
@@ -877,7 +988,7 @@ function InterviewPanel({ locale, draft, completed, progress, expandedId, setExp
   messages: ChatMessage[];
   error: string;
   goToNextQuestion: (sectionId: keyof ResumeDraft) => void;
-  onSave: () => void;
+  onSave: () => void | Promise<void>;
 }) {
   const t = useTranslations("Studio");
   const direction = getTextDirection(locale);
@@ -934,7 +1045,7 @@ function InterviewPanel({ locale, draft, completed, progress, expandedId, setExp
                     onChange={(event) => updateField(question.id, event.target.value)}
                   />
                   <div className="flex flex-wrap gap-2">
-                    <Button type="button" size="sm" onClick={() => { void onSave(); goToNextQuestion(question.id); }}>{t("saveAndContinue")}</Button>
+                    <Button type="button" size="sm" onClick={async () => { await onSave(); goToNextQuestion(question.id); }}>{t("saveAndContinue")}</Button>
                     <Button type="button" size="sm" variant="secondary" onClick={() => { void onSave(); }}><Save className="h-3.5 w-3.5" /> {t("saveAnswer")}</Button>
                     <Button type="button" size="sm" variant="secondary" disabled={isPending} onClick={() => sendToAI(`${pick(locale, studioCopy.improveCurrentSection)}: ${value}`)}>
                       <Sparkles className="h-3.5 w-3.5" /> {t("improve")}
@@ -1141,6 +1252,7 @@ function ApplicationKitPreview({ locale, draft, metadata, atsScore, jobMatch, mi
           <KitBlock title={pick(locale, copy.target)}>
             <p>{company}</p>
             <p className="text-muted-foreground">{metadata.targetJobUrl || pick(locale, copy.noJobUrl)}</p>
+            <p className="text-muted-foreground">{pick(locale, applicationStatusLabels[metadata.applicationStatus])}{metadata.followUpDate ? ` • ${metadata.followUpDate}` : ""}</p>
           </KitBlock>
           <KitBlock title={pick(locale, copy.resumeReadiness)}>
             <p>{pick(locale, copy.atsLabel)}: {atsScore}/100</p>
@@ -1197,6 +1309,7 @@ function ATSReview({ locale, draft, atsScore, jobMatch, missingKeywords, scoreBr
   const weakBullets = useMemo(() => findWeakBullets(draft), [draft]);
   const rewriteExample = useMemo(() => buildRewriteExample(draft, locale), [draft, locale]);
   const beforeAfter = useMemo(() => buildBeforeAfterSuggestions(draft, locale), [draft, locale]);
+  const recruiterReadiness = useMemo(() => getRecruiterReadiness(draft), [draft]);
   const checklist = [
     { label: pick(locale, copy.checklist[0]), ok: Boolean(draft.fullName && draft.email && draft.phone) },
     { label: pick(locale, copy.checklist[1]), ok: true },
@@ -1226,6 +1339,8 @@ function ATSReview({ locale, draft, atsScore, jobMatch, missingKeywords, scoreBr
           <MetricBar label={pick(locale, copy.contactQuality)} value={scoreBreakdown.contact} />
         </div>
       </Card>
+
+      <RecruiterReadinessCard locale={locale} readiness={recruiterReadiness} />
 
       <JobMatchAnalysisCard
         locale={locale}
@@ -1322,6 +1437,47 @@ function ATSReview({ locale, draft, atsScore, jobMatch, missingKeywords, scoreBr
       </Card>
     </div>
   );
+}
+
+function RecruiterReadinessCard({ locale, readiness }: { locale: Locale; readiness: ReturnType<typeof getRecruiterReadiness> }) {
+  const copy = studioCopy.ats;
+  const riskLabels = locale === "ar"
+    ? readiness.risks.map((risk) => translateRiskToArabic(risk))
+    : readiness.risks;
+
+  return (
+    <Card className="p-6">
+      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h3 className="text-sm font-semibold">{pick(locale, copy.recruiterReadiness)}</h3>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">{pick(locale, copy.recruiterReadinessHint)}</p>
+        </div>
+        <Badge tone={readiness.risks.length ? "warning" : "success"}>{readiness.risks.length ? pick(locale, copy.riskSignals) : pick(locale, copy.noIssues)}</Badge>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <MetricBar label={pick(locale, copy.evidenceScore)} value={readiness.evidenceScore} />
+        <MetricBar label={pick(locale, copy.formattingScore)} value={readiness.formattingScore} />
+        <MetricBar label={pick(locale, copy.recruiterScanScore)} value={readiness.recruiterScanScore} />
+        <MetricBar label={pick(locale, copy.keywordContextScore)} value={readiness.keywordContextScore} />
+      </div>
+      {riskLabels.length > 0 && (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {riskLabels.map((risk) => <Badge key={risk} tone="warning">{risk}</Badge>)}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function translateRiskToArabic(risk: string) {
+  const map: Record<string, string> = {
+    "Missing measurable proof in achievements": "تحتاج إنجازاتك إلى أرقام ودليل أقوى",
+    "Target job description is too short for strong matching": "الوصف الوظيفي قصير ولا يكفي لمطابقة قوية",
+    "Generic phrasing reduces recruiter trust": "الصياغة العامة تقلل ثقة مسؤول التوظيف",
+    "Important keywords need stronger context": "الكلمات المهمة تحتاج سياقًا أقوى",
+    "Some sections may be too dense for fast scanning": "بعض الأقسام كثيفة وتحتاج اختصارًا"
+  };
+  return map[risk] || risk;
 }
 
 function JobMatchAnalysisCard({ locale, analysis, isAnalyzing, error, onAnalyze, onCreateOptimizedVersion }: {

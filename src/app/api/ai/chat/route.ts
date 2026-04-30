@@ -10,8 +10,8 @@ import { NextResponse } from "next/server";
 import { buildLocalAssistantReply } from "@/lib/ai-local";
 import type { Locale } from "@/i18n/routing";
 import { getCurrentUser } from "@/lib/server/auth";
-import { readJsonBody, serverError } from "@/lib/server/http";
-import { getClientIp, rateLimit, rateLimitError } from "@/lib/server/rate-limit";
+import { rateLimitError, readJsonBody, serverError } from "@/lib/server/http";
+import { getClientIp, rateLimit } from "@/lib/server/rate-limit";
 import type { AiChatResponse, ApplicationMetadata, ResumeDraft } from "@/lib/types";
 
 interface ChatRequestBody {

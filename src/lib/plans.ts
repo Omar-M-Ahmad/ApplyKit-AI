@@ -16,15 +16,16 @@ export interface PlanUsageSnapshot {
 }
 
 export const DEFAULT_PLAN_ID: PlanId = "free";
+export const launchFreeMode = process.env.NEXT_PUBLIC_LAUNCH_FREE_MODE === "true";
 
 export const planDefinitions: Record<PlanId, PlanDefinition> = {
   free: {
     id: "free",
     name: { en: "Free", ar: "مجاني" },
     badge: { en: "Free plan", ar: "الخطة المجانية" },
-    maxResumeVersions: 1,
-    maxAiJobAnalysesPerMonth: 3,
-    maxPdfExportsPerMonth: 3
+    maxResumeVersions: launchFreeMode ? null : 1,
+    maxAiJobAnalysesPerMonth: launchFreeMode ? null : 3,
+    maxPdfExportsPerMonth: launchFreeMode ? null : 3
   },
   pro: {
     id: "pro",

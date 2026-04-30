@@ -97,7 +97,16 @@
     "sourceLocal": "تم التوليد عبر fallback محلي",
     "kit": "الحزمة",
     "saveAnswer": "حفظ الإجابة",
-    "saveAndContinue": "حفظ ومتابعة"
+    "saveAndContinue": "حفظ ومتابعة",
+    "workspaceFlowTitle": "ابنِ السيرة، حسّنها، ثم صدّرها.",
+    "workspaceFlowSubtitle": "استخدم المراحل الثلاث كسير عمل واضح. كل مرحلة تفتح القسم المناسب تلقائيًا.",
+    "stepInterviewDescription": "أجب على أسئلة مركّزة وشاهد السيرة تتحدث مباشرة.",
+    "stepInterviewHelper": "يفتح المقابلة ومعاينة السيرة",
+    "stepOptimizeDescription": "راجع إشارات ATS والكلمات المفقودة والنقاط الضعيفة وملاءمة الوظيفة.",
+    "stepOptimizeHelper": "يفتح مراجعة ATS",
+    "stepFinalizeDescription": "راجع LinkedIn وخطاب التقديم وحزمة التقديم الكاملة قبل التصدير.",
+    "stepFinalizeHelper": "يفتح حزمة التقديم",
+    "exportMenu": "تصدير"
   },
   "FAQ": {
     "docGoal": "الإجابة عن الاعتراضات التي يطرحها العملاء عادة قبل استخدام أداة سيرة ذاتية بالذكاء الاصطناعي.",

@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import type { Locale } from "@/i18n/routing";
 import { Link } from "@/i18n/routing";
-import { dashboardCopy, planCopy } from "@/lib/copy";
+import { applicationStatusLabels, dashboardCopy, planCopy } from "@/lib/copy";
 import { templates } from "@/lib/content";
 import { formatPlanLimit, getPlanDefinition, getPlanUsage, normalizePlanId } from "@/lib/plans";
 import {
@@ -230,6 +230,7 @@ function ApplicationCard({ locale, version, source, onOpen, onExport }: {
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-lg font-bold">{version.name}</h2>
             <Badge tone={source === "account" ? "success" : "muted"}>{source === "account" ? pick(locale, dashboardCopy.savedToAccount) : pick(locale, dashboardCopy.savedLocally)}</Badge>
+            <Badge tone="primary">{pick(locale, applicationStatusLabels[version.metadata.applicationStatus])}</Badge>
           </div>
           <p className="mt-1 text-sm font-medium text-primary">{version.draft.targetRole || pick(locale, dashboardCopy.notSet)}</p>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -258,6 +259,7 @@ function ApplicationCard({ locale, version, source, onOpen, onExport }: {
         <div className="space-y-2 text-xs leading-5 text-muted-foreground">
           <p>{version.draft.email || pick(locale, dashboardCopy.notSet)} · {version.draft.location || pick(locale, dashboardCopy.notSet)}</p>
           <p>{pick(locale, dashboardCopy.updated)}: {formatDate(version.updatedAt, locale)}</p>
+          <p>{pick(locale, dashboardCopy.followUp)}: {version.metadata.followUpDate ? formatDate(version.metadata.followUpDate, locale) : pick(locale, dashboardCopy.notSet)}</p>
           {version.metadata.targetJobUrl && (
             <a href={version.metadata.targetJobUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
               {version.metadata.targetJobUrl}<ExternalLink className="h-3 w-3" />
