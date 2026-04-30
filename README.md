@@ -384,3 +384,34 @@ pnpm install
 pnpm typecheck
 pnpm build
 ```
+
+## Phase 10 — Template-aware PDF System & Navbar Stability
+
+This phase improves the final export experience and fixes signed-in navigation crowding.
+
+Added/fixed:
+
+- Prevented the AppLogo from wrapping on signed-in English layouts.
+- Kept Billing available through account/mobile navigation while removing it from the crowded desktop pill.
+- Made desktop nav links whitespace-safe and capped the nav width so account controls do not force overlap.
+- Added a PDF template selector directly inside the Studio export menu.
+- Reworked `src/lib/pdf-export.ts` so every resume template has a matching A4 PDF identity:
+  - Executive Clean
+  - Modern Tech
+  - Arabic Professional
+  - Compact ATS
+  - Fresh Graduate
+  - Creative Profile
+  - Product Manager
+  - Developer Focus
+- Added matching visual identity for Resume PDF, Cover Letter PDF, and Application Kit PDF.
+- Improved RTL support inside printed documents by explicitly reordering sidebar and compact layouts.
+- De-duplicated PDF skill chips before rendering to avoid repeated visual tags.
+
+Recommended checks:
+
+```bash
+pnpm install
+pnpm typecheck
+pnpm build
+```

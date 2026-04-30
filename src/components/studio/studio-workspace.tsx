@@ -651,6 +651,10 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
         exportCoverLabel={pick(locale, studioCopy.pdf.cover)}
         exportKitPdfLabel={pick(locale, studioCopy.pdf.kitPdf)}
         exportKitLabel={pick(locale, studioCopy.versions.exportKit)}
+        exportTemplateLabel={pick(locale, studioCopy.pdf.template)}
+        exportTemplateHint={pick(locale, studioCopy.pdf.templateHint)}
+        selectedTemplateId={metadata.selectedTemplateId}
+        onTemplateChange={(templateId) => updateMetadata("selectedTemplateId", templateId)}
         cloudLabel={cloudStatus === "account" ? pick(locale, studioCopy.versions.savedToAccount) : pick(locale, studioCopy.versions.localOnly)}
         isCloudSaving={isCloudSaving}
         planLabel={`${pick(locale, planCopy.currentPlan)}: ${pick(locale, activePlan.name)}`}
@@ -720,7 +724,7 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
   );
 }
 
-function TopWorkspaceBar({ locale, progress, atsScore, jobMatch, missingCount, activeStage, onStageChange, onSave, onPrint, onExportResumePdf, onExportCoverPdf, onExportKitPdf, onExportKit, saveLabel, printLabel, exportResumeLabel, exportCoverLabel, exportKitPdfLabel, exportKitLabel, cloudLabel, isCloudSaving, planLabel }: {
+function TopWorkspaceBar({ locale, progress, atsScore, jobMatch, missingCount, activeStage, onStageChange, onSave, onPrint, onExportResumePdf, onExportCoverPdf, onExportKitPdf, onExportKit, saveLabel, printLabel, exportResumeLabel, exportCoverLabel, exportKitPdfLabel, exportKitLabel, exportTemplateLabel, exportTemplateHint, selectedTemplateId, onTemplateChange, cloudLabel, isCloudSaving, planLabel }: {
   locale: Locale;
   progress: number;
   atsScore: number;
@@ -740,6 +744,10 @@ function TopWorkspaceBar({ locale, progress, atsScore, jobMatch, missingCount, a
   exportCoverLabel: string;
   exportKitPdfLabel: string;
   exportKitLabel: string;
+  exportTemplateLabel: string;
+  exportTemplateHint: string;
+  selectedTemplateId: ResumeTemplateId;
+  onTemplateChange: (templateId: ResumeTemplateId) => void;
   cloudLabel: string;
   isCloudSaving: boolean;
   planLabel: string;
@@ -752,7 +760,7 @@ function TopWorkspaceBar({ locale, progress, atsScore, jobMatch, missingCount, a
   ];
 
   return (
-    <Card className="no-print overflow-hidden p-0">
+    <Card className="no-print p-0">
       <div className="grid gap-4 border-b border-border bg-secondary/40 p-4 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -805,7 +813,20 @@ function TopWorkspaceBar({ locale, progress, atsScore, jobMatch, missingCount, a
             <summary className="focus-ring inline-flex h-9 cursor-pointer list-none items-center justify-center gap-2 rounded-lg border border-border bg-background px-3 text-xs font-medium transition hover:bg-secondary">
               <Download className="h-3.5 w-3.5" /> {t("exportMenu")}
             </summary>
-            <div className="absolute end-0 top-11 z-20 grid min-w-52 gap-1 rounded-xl border border-border bg-card p-2 shadow-xl">
+            <div className="absolute inset-e-0 top-11 z-20 grid min-w-64 gap-1 rounded-xl border border-border bg-card p-2 shadow-xl">
+              <label className="px-2 pb-2 text-[11px] font-medium text-muted-foreground">
+                {exportTemplateLabel}
+                <select
+                  value={selectedTemplateId}
+                  onChange={(event) => onTemplateChange(normalizeTemplateId(event.target.value))}
+                  className="focus-ring mt-1 h-9 w-full rounded-lg border border-border bg-background px-2 text-xs text-foreground"
+                >
+                  {templates.map((template) => (
+                    <option key={template.id} value={template.id}>{pick(locale, template.name)}</option>
+                  ))}
+                </select>
+                <span className="mt-1 block text-[10px] font-normal text-muted-foreground">{exportTemplateHint}</span>
+              </label>
               <button type="button" onClick={onExportResumePdf} className="rounded-lg px-3 py-2 text-start text-xs font-medium hover:bg-secondary">{exportResumeLabel}</button>
               <button type="button" onClick={onExportCoverPdf} className="rounded-lg px-3 py-2 text-start text-xs font-medium hover:bg-secondary">{exportCoverLabel}</button>
               <button type="button" onClick={onExportKitPdf} className="rounded-lg px-3 py-2 text-start text-xs font-medium hover:bg-secondary">{exportKitPdfLabel}</button>

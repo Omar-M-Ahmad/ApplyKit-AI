@@ -327,7 +327,9 @@ export const studioCopy = {
   pdf: {
     resume: { en: "Resume PDF", ar: "PDF السيرة" },
     cover: { en: "Cover PDF", ar: "PDF الخطاب" },
-    kitPdf: { en: "Kit PDF", ar: "PDF الحزمة" }
+    kitPdf: { en: "Kit PDF", ar: "PDF الحزمة" },
+    template: { en: "PDF template", ar: "قالب PDF" },
+    templateHint: { en: "Export uses the selected template style.", ar: "التصدير يستخدم شكل القالب المختار." }
   },
   resume: {
     contact: { en: "Contact", ar: "التواصل" },

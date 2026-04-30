@@ -4,41 +4,43 @@ import { Link } from "@/i18n/routing";
 import { getVisibleNavigationItems } from "@/lib/access";
 import { getCurrentUser } from "@/lib/server/auth";
 import { AppLogo } from "./app-logo";
-import { LanguageSwitch } from "./language-switch";
-import { ThemeToggle } from "./theme-toggle";
 import { AuthStatus } from "./auth/auth-status";
+import { LanguageSwitch } from "./language-switch";
 import { MobileNavbar } from "./mobile-navbar";
+import { ThemeToggle } from "./theme-toggle";
 
 /**
  * Main site navigation.
  *
- * Server-side access filtering keeps account-only links hidden for guests while
- * preserving a simple public marketing navigation for first-time visitors.
+ * Account-only links are still available in the mobile menu and account area,
+ * while the desktop pill keeps only the primary product pages to prevent
+ * crowding when the user is signed in on medium-wide screens.
  */
 export async function Navbar({ locale }: { locale: Locale }) {
   const t = await getTranslations("Nav");
   const user = await getCurrentUser();
   const visibleItems = getVisibleNavigationItems(user);
+  const desktopItems = visibleItems.filter((item) => item.key !== "billing");
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/80 bg-background/88 backdrop-blur-xl no-print">
       <div className="relative mx-auto flex min-h-[72px] max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <AppLogo locale={locale} />
 
-        <nav className="hidden min-w-0 items-center gap-1 rounded-full border border-border bg-card p-1 shadow-sm xl:flex" aria-label="Main navigation">
-          {visibleItems.map((item) => (
+        <nav className="hidden min-w-0 max-w-[760px] flex-1 items-center justify-center gap-0.5 overflow-hidden rounded-full border border-border bg-card p-1 shadow-sm xl:flex" aria-label="Main navigation">
+          {desktopItems.map((item) => (
             <Link
               key={item.href}
               href={item.href}
               locale={locale}
-              className="rounded-full px-4 py-2 text-sm font-medium text-muted-foreground transition hover:bg-secondary hover:text-foreground"
+              className="whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium text-muted-foreground transition hover:bg-secondary hover:text-foreground 2xl:px-4"
             >
               {t(item.key)}
             </Link>
           ))}
         </nav>
 
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <div className="flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2">
           <LanguageSwitch label={t("language")} />
           <ThemeToggle label={t("theme")} />
           <div className="hidden xl:block">
@@ -47,7 +49,7 @@ export async function Navbar({ locale }: { locale: Locale }) {
           <Link
             href="/studio"
             locale={locale}
-            className="hidden h-8 items-center rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground transition hover:bg-primary/90 xl:flex"
+            className="hidden h-8 shrink-0 items-center rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground transition hover:bg-primary/90 2xl:flex"
           >
             {t("start")}
           </Link>
