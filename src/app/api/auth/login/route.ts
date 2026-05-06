@@ -18,8 +18,6 @@ interface UserRow {
   password_hash: string;
   plan: string;
   role: string;
-  preferred_locale?: string | null;
-  preferred_theme?: string | null;
   created_at: string;
 }
 
@@ -38,7 +36,7 @@ export async function POST(request: Request) {
 
     const sql = getSql();
     const rows = (await sql`
-      select id, name, email, password_hash, plan, role, preferred_locale, preferred_theme, created_at
+      select id, name, email, password_hash, plan, role, created_at
       from auth_users
       where email = ${email}
       limit 1

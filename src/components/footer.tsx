@@ -1,17 +1,14 @@
+import { getTranslations } from "next-intl/server";
 import type { Locale } from "@/i18n/routing";
 import { Link } from "@/i18n/routing";
-import { navigationItems } from "@/lib/access";
-import { getTranslations } from "next-intl/server";
+import { getVisibleNavigationItems } from "@/lib/access";
 import { AppLogo } from "./app-logo";
 
 export async function Footer({ locale }: { locale: Locale }) {
   const t = await getTranslations("Footer");
   const nav = await getTranslations("Nav");
-
   const links = [
-    ...navigationItems
-      .filter((item) => item.access === "public")
-      .map((item) => ({ href: item.href, label: nav(item.key) })),
+    ...getVisibleNavigationItems(null).filter((item) => item.access === "public").map((item) => ({ href: item.href, label: nav(item.key) })),
     { href: "/auth", label: nav("account") },
     { href: "/privacy", label: t("privacy") },
     { href: "/terms", label: t("terms") }
@@ -19,7 +16,7 @@ export async function Footer({ locale }: { locale: Locale }) {
 
   return (
     <footer className="border-t border-border bg-card no-print">
-      <div className="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[1.2fr_2fr] lg:px-8">
+      <div className="page-container grid gap-6 py-8 lg:grid-cols-[1.2fr_2fr]">
         <div className="space-y-3">
           <AppLogo locale={locale} />
           <p className="max-w-sm text-sm leading-6 text-muted-foreground">{t("description")}</p>

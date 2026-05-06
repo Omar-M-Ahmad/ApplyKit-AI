@@ -2,12 +2,23 @@ import { getSql } from "./db";
 
 let schemaReadyPromise: Promise<void> | null = null;
 
+/**
+ * Ensures the database schema exists only when explicit auto-migration is enabled.
+ *
+ * Runtime rendering must not run migrations. Pages should query existing tables,
+ * while migrations should be executed with `pnpm db:migrate` before development
+ * or deployment. Set APPLYKIT_AUTO_MIGRATE=true only for disposable local demos.
+ */
 export function ensureDatabaseSchema() {
+  if (process.env.APPLYKIT_AUTO_MIGRATE !== "true") {
+    return Promise.resolve();
+  }
+
   schemaReadyPromise ??= runDatabaseMigrations();
   return schemaReadyPromise;
 }
 
-async function runDatabaseMigrations() {
+export async function runDatabaseMigrations() {
   const sql = getSql();
 
   await sql`
@@ -42,9 +53,6 @@ const migrations: Array<{ id: string; up: (sql: SqlClient) => Promise<void> }> =
           plan text not null default 'free',
           stripe_customer_id text,
           stripe_subscription_id text,
-          revenuecat_app_user_id text,
-          revenuecat_entitlement_id text,
-          revenuecat_product_id text,
           password_hash text not null,
           created_at timestamptz not null default now(),
           updated_at timestamptz not null default now()
@@ -100,9 +108,6 @@ const migrations: Array<{ id: string; up: (sql: SqlClient) => Promise<void> }> =
       await sql`alter table auth_users add column if not exists plan text not null default 'free'`;
       await sql`alter table auth_users add column if not exists stripe_customer_id text`;
       await sql`alter table auth_users add column if not exists stripe_subscription_id text`;
-      await sql`alter table auth_users add column if not exists revenuecat_app_user_id text`;
-      await sql`alter table auth_users add column if not exists revenuecat_entitlement_id text`;
-      await sql`alter table auth_users add column if not exists revenuecat_product_id text`;
 
       await sql`
         create table if not exists plan_usage_events (
@@ -114,21 +119,6 @@ const migrations: Array<{ id: string; up: (sql: SqlClient) => Promise<void> }> =
       `;
 
       await sql`create index if not exists plan_usage_events_user_month_idx on plan_usage_events(user_id, event_type, created_at desc)`;
-    }
-  },
-  {
-    id: "0003_user_preferences",
-    async up(sql) {
-      await sql`alter table auth_users add column if not exists preferred_locale text not null default 'en'`;
-      await sql`alter table auth_users add column if not exists preferred_theme text not null default 'system'`;
-    }
-  },
-  {
-    id: "0004_revenuecat_billing_fields",
-    async up(sql) {
-      await sql`alter table auth_users add column if not exists revenuecat_app_user_id text`;
-      await sql`alter table auth_users add column if not exists revenuecat_entitlement_id text`;
-      await sql`alter table auth_users add column if not exists revenuecat_product_id text`;
     }
   }
 ];

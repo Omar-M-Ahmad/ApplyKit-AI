@@ -1,42 +1,17 @@
 import type { ApplicationStatus, LocalizedText, TemplateCategory } from "./types";
 
 export const authCopy = {
-  badge: { en: "Secure workspace", ar: "مساحة عمل آمنة" },
+  badge: { en: "Account", ar: "الحساب" },
   title: { en: "Save every resume version to your account.", ar: "احفظ كل نسخ السيرة داخل حسابك." },
   subtitle: {
     en: "Create an account or sign in to sync Studio versions, dashboard data, and exported application kits through the database.",
     ar: "أنشئ حسابًا أو سجل الدخول لمزامنة نسخ الاستوديو وبيانات اللوحة وحزم التقديم عبر قاعدة البيانات."
   },
-  loginPanelTitle: { en: "Welcome back to your job application workspace.", ar: "مرحبًا بعودتك إلى مساحة التقديم الذكية." },
-  registerPanelTitle: { en: "Build stronger applications from the first session.", ar: "ابدأ ببناء ملفات تقديم أقوى من أول جلسة." },
-  panelSubtitle: {
-    en: "Keep your CV versions, ATS checks, cover letters, and job-specific improvements in one focused account.",
-    ar: "احفظ نسخ السيرة، فحص ATS، خطابات التقديم، والتحسينات الخاصة بكل وظيفة داخل حساب واحد واضح."
-  },
-  panelPointOne: { en: "Job-specific resume versions", ar: "نسخ سيرة مخصصة لكل وظيفة" },
-  panelPointTwo: { en: "Clear ATS improvement history", ar: "سجل واضح لتحسينات ATS" },
-  panelPointThree: { en: "Clean Arabic and English workflow", ar: "تجربة عربية وإنجليزية مرتبة" },
-  loginSubtitle: {
-    en: "Sign in to continue improving saved applications.",
-    ar: "سجل الدخول للمتابعة على ملفات التقديم المحفوظة."
-  },
-  registerSubtitle: {
-    en: "Create your account and keep every application kit synced.",
-    ar: "أنشئ حسابك واحفظ كل حزم التقديم بشكل منظم."
-  },
   signIn: { en: "Sign in", ar: "تسجيل الدخول" },
   createAccount: { en: "Create account", ar: "إنشاء حساب" },
   name: { en: "Name", ar: "الاسم" },
-  email: { en: "Email address", ar: "البريد الإلكتروني" },
+  email: { en: "Email", ar: "البريد الإلكتروني" },
   password: { en: "Password", ar: "كلمة المرور" },
-  rememberMe: { en: "Remember me", ar: "تذكرني" },
-  forgotPassword: { en: "Forgot password?", ar: "نسيت كلمة المرور؟" },
-  noAccount: { en: "Do not have an account?", ar: "لا تملك حسابًا؟" },
-  hasAccount: { en: "Already have an account?", ar: "لديك حساب بالفعل؟" },
-  legalPrefix: { en: "By continuing, you agree to our", ar: "بالمتابعة أنت توافق على" },
-  terms: { en: "terms", ar: "الشروط" },
-  privacy: { en: "privacy policy", ar: "سياسة الخصوصية" },
-  and: { en: "and", ar: "و" },
   continue: { en: "Continue", ar: "متابعة" },
   working: { en: "Working...", ar: "جاري التنفيذ..." },
   success: { en: "Signed in. Redirecting to dashboard...", ar: "تم تسجيل الدخول. جارٍ فتح اللوحة..." },
@@ -46,72 +21,6 @@ export const authCopy = {
 export const authStatusCopy = {
   signIn: { en: "Sign in", ar: "دخول" },
   logout: { en: "Logout", ar: "خروج" }
-} satisfies Record<string, LocalizedText>;
-
-export const appShellCopy = {
-  workspace: { en: "Workspace", ar: "مساحة العمل" },
-  title: { en: "Application command center", ar: "مركز إدارة التقديم" },
-  subtitle: {
-    en: "Move between saved versions, Studio work, billing, and account preferences without mixing guest pages with app pages.",
-    ar: "تنقّل بين النسخ، الاستوديو، الفوترة، وتفضيلات الحساب بدون خلط صفحات الزوار مع صفحات التطبيق."
-  },
-  navigation: { en: "Application navigation", ar: "تنقل التطبيق" },
-  signedIn: { en: "Signed in workspace", ar: "مساحة مستخدم مسجل" },
-  language: { en: "Language", ar: "اللغة" },
-  theme: { en: "Theme", ar: "الوضع" },
-  dashboard: { en: "Dashboard", ar: "لوحة التحكم" },
-  studio: { en: "Studio", ar: "الاستوديو" },
-  jobDetails: { en: "Job match", ar: "مطابقة الوظيفة" },
-  versions: { en: "Versions", ar: "النسخ" },
-  openSidebar: { en: "Open sidebar", ar: "فتح القائمة الجانبية" },
-  closeSidebar: { en: "Close sidebar", ar: "إغلاق القائمة الجانبية" },
-  loading: { en: "Preparing workspace...", ar: "جاري تجهيز الصفحة..." },
-  templates: { en: "Templates", ar: "القوالب" },
-  billing: { en: "Billing", ar: "الفوترة" },
-  settings: { en: "Settings", ar: "الإعدادات" },
-  profile: { en: "Profile", ar: "الصفحة الشخصية" }
-} satisfies Record<string, LocalizedText>;
-
-export const settingsCopy = {
-  eyebrow: { en: "Account settings", ar: "إعدادات الحساب" },
-  title: { en: "Control your profile and workspace defaults.", ar: "تحكّم بملفك وتفضيلات مساحة العمل." },
-  subtitle: {
-    en: "Update your name, email, preferred language, and visual mode. These values are saved to your account and reused after login.",
-    ar: "عدّل الاسم، البريد، اللغة المفضلة، والوضع البصري. يتم حفظ هذه القيم في حسابك واستخدامها بعد تسجيل الدخول."
-  },
-  profileTitle: { en: "Profile information", ar: "معلومات الملف الشخصي" },
-  preferencesTitle: { en: "Workspace preferences", ar: "تفضيلات مساحة العمل" },
-  name: { en: "Full name", ar: "الاسم الكامل" },
-  email: { en: "Email address", ar: "البريد الإلكتروني" },
-  language: { en: "Preferred language", ar: "اللغة المفضلة" },
-  theme: { en: "Preferred mode", ar: "الوضع المفضل" },
-  english: { en: "English", ar: "الإنجليزية" },
-  arabic: { en: "Arabic", ar: "العربية" },
-  system: { en: "System", ar: "حسب النظام" },
-  light: { en: "Light", ar: "نهاري" },
-  dark: { en: "Dark", ar: "ليلي" },
-  save: { en: "Save changes", ar: "حفظ التعديلات" },
-  saving: { en: "Saving...", ar: "جاري الحفظ..." },
-  saved: { en: "Settings saved.", ar: "تم حفظ الإعدادات." },
-  failed: { en: "Could not save settings.", ar: "تعذر حفظ الإعدادات." },
-  noteTitle: { en: "How preferences are applied", ar: "كيف يتم تطبيق التفضيلات" },
-  noteBody: {
-    en: "The selected language and mode are stored on your account, then mirrored locally for a faster first paint on the next visit.",
-    ar: "يتم حفظ اللغة والوضع داخل حسابك، ثم مزامنتها محليًا لتسريع تحميل الواجهة في الزيارات القادمة."
-  },
-  billingTitle: { en: "Billing settings", ar: "إعدادات الفاتورة" },
-  billingBody: { en: "Review your active plan and open billing controls from one protected place.", ar: "راجع خطتك الحالية وافتح أدوات الفوترة من مكان محمي واحد." },
-  openBilling: { en: "Open billing", ar: "فتح الفوترة" },
-  accountTitle: { en: "Name, email, language, and mode", ar: "الاسم والبريد واللغة والوضع" },
-  autoSaved: { en: "Preference saved automatically.", ar: "تم حفظ التفضيل تلقائيًا." },
-  passwordTitle: { en: "Change password", ar: "تغيير كلمة المرور" },
-  passwordBody: { en: "Update your account password. Use a strong password that is not reused elsewhere.", ar: "حدّث كلمة مرور حسابك. استخدم كلمة قوية وغير مستخدمة في مكان آخر." },
-  currentPassword: { en: "Current password", ar: "كلمة المرور الحالية" },
-  newPassword: { en: "New password", ar: "كلمة المرور الجديدة" },
-  confirmPassword: { en: "Confirm new password", ar: "تأكيد كلمة المرور الجديدة" },
-  passwordUpdated: { en: "Password updated.", ar: "تم تغيير كلمة المرور." },
-  passwordMismatch: { en: "New passwords do not match.", ar: "كلمتا المرور غير متطابقتين." },
-  updatePassword: { en: "Update password", ar: "تحديث كلمة المرور" }
 } satisfies Record<string, LocalizedText>;
 
 export const dashboardCopy = {
@@ -220,8 +129,8 @@ export const billingCopy = {
   upgradeTeam: { en: "Contact / Team plan", ar: "خطة الفريق" },
   manageBilling: { en: "Manage billing", ar: "إدارة الفوترة" },
   notConfigured: {
-    en: "Billing is not configured yet. Add RevenueCat purchase links and webhook authorization in .env.local.",
-    ar: "الفوترة غير مفعلة بعد. أضف روابط الشراء من RevenueCat وقيمة Authorization الخاصة بالـ Webhook في .env.local."
+    en: "Billing is not configured yet. Add Stripe keys and price IDs in .env.local.",
+    ar: "الفوترة غير مفعلة بعد. أضف مفاتيح Stripe ومعرّفات الأسعار في .env.local."
   },
   serverLimits: { en: "Server-side limits", ar: "حدود من السيرفر" },
   serverLimitsBody: {
@@ -231,51 +140,35 @@ export const billingCopy = {
   role: { en: "Role", ar: "الصلاحية" }
 } satisfies Record<string, LocalizedText>;
 
-export const revenueCatSetupCopy = {
-  title: { en: "RevenueCat setup guide", ar: "دليل إعداد RevenueCat" },
+export const stripeSetupCopy = {
+  title: { en: "Stripe setup guide", ar: "دليل إعداد Stripe" },
   subtitle: {
-    en: "Use RevenueCat Web Billing or Web Purchase Links so the app redirects users to RevenueCat-hosted checkout and keeps access synced through webhooks.",
-    ar: "استخدم RevenueCat Web Billing أو Web Purchase Links حتى يوجّه التطبيق المستخدمين إلى دفع مستضاف لدى RevenueCat ويزامن الصلاحيات عبر Webhooks."
+    en: "Use this checklist when the new Stripe Dashboard opens on Subscriptions instead of showing API keys or Price IDs.",
+    ar: "استخدم هذه القائمة عندما تفتح لوحة Stripe على صفحة الاشتراكات بدل مفاتيح API أو معرّفات الأسعار."
   },
-  publicApiKey: { en: "Web public API key", ar: "مفتاح Web العام" },
-  secretApiKey: { en: "Secret API key", ar: "المفتاح السري" },
-  proPurchaseLink: { en: "Pro purchase link", ar: "رابط شراء Pro" },
-  teamPurchaseLink: { en: "Team purchase link", ar: "رابط شراء Team" },
-  customerPortalUrl: { en: "Customer portal / dashboard URL", ar: "رابط بوابة العميل / لوحة RevenueCat" },
-  webhookAuthorization: { en: "Webhook Authorization header", ar: "قيمة Authorization للـ Webhook" },
-  entitlementId: { en: "Pro entitlement id", ar: "معرّف صلاحية Pro" },
+  secretKey: { en: "Secret key", ar: "المفتاح السري" },
+  proPrice: { en: "Pro Price ID", ar: "معرّف سعر Pro" },
+  teamPrice: { en: "Team Price ID", ar: "معرّف سعر Team" },
+  webhookSecret: { en: "Webhook signing secret", ar: "سر توقيع Webhook" },
   configured: { en: "Configured", ar: "مضبوط" },
   missing: { en: "Missing", ar: "غير موجود" },
-  stepsTitle: { en: "RevenueCat connection checklist", ar: "قائمة ربط RevenueCat" },
-  publicKeyPath: {
-    en: "RevenueCat → Project settings → API keys. Use the public Web Billing key only on the client when you later add the Web SDK.",
-    ar: "RevenueCat → Project settings → API keys. استخدم مفتاح Web Billing العام فقط في جهة العميل إذا أضفت Web SDK لاحقًا."
+  stepsTitle: { en: "Where to find each value", ar: "أين تجد كل قيمة" },
+  secretPath: {
+    en: "Open Developers or Workbench, then API keys. Reveal the sandbox secret key that starts with sk_test_.",
+    ar: "افتح Developers أو Workbench ثم API keys. أظهر مفتاح Sandbox السري الذي يبدأ بـ sk_test_."
   },
-  secretKeyPath: {
-    en: "RevenueCat → Project settings → API keys. Keep the secret key server-only for REST API status checks or future entitlement sync.",
-    ar: "RevenueCat → Project settings → API keys. احتفظ بالمفتاح السري في السيرفر فقط لفحص حالة الاشتراك أو مزامنة الصلاحيات لاحقًا."
-  },
-  purchaseLinkPath: {
-    en: "RevenueCat → Web Billing → Web Purchase Links. Create one hosted link per plan, then paste it into .env.local.",
-    ar: "RevenueCat → Web Billing → Web Purchase Links. أنشئ رابطًا مستضافًا لكل خطة ثم ضعه في .env.local."
-  },
-  portalPath: {
-    en: "Use your RevenueCat customer portal URL when available. Otherwise keep the dashboard URL: https://app.revenuecat.com/.",
-    ar: "استخدم رابط بوابة العميل من RevenueCat عند توفره. وإلا اترك رابط لوحة التحكم: https://app.revenuecat.com/."
+  pricePath: {
+    en: "Open More → Product catalog, create a product and a recurring monthly price, then copy the price_ ID from the Pricing section.",
+    ar: "افتح More → Product catalog، أنشئ منتجًا وسعرًا شهريًا متكررًا، ثم انسخ معرّف price_ من قسم Pricing."
   },
   webhookPath: {
-    en: "RevenueCat → Integrations → Webhooks. Set your endpoint to /api/billing/webhook and configure the same Authorization value as REVENUECAT_WEBHOOK_AUTHORIZATION.",
-    ar: "RevenueCat → Integrations → Webhooks. اجعل endpoint هو /api/billing/webhook واضبط نفس قيمة Authorization داخل REVENUECAT_WEBHOOK_AUTHORIZATION."
-  },
-  entitlementPath: {
-    en: "RevenueCat → Product catalog → Entitlements. Use a stable entitlement id such as pro and attach paid products to it.",
-    ar: "RevenueCat → Product catalog → Entitlements. استخدم معرفًا ثابتًا مثل pro واربط المنتجات المدفوعة به."
+    en: "Open Workbench → Webhooks, add your endpoint, then reveal the signing secret that starts with whsec_. For local testing, use stripe listen.",
+    ar: "افتح Workbench → Webhooks، أضف endpoint، ثم أظهر signing secret الذي يبدأ بـ whsec_. للتجربة المحلية استخدم stripe listen."
   },
   sandboxNote: {
-    en: "RevenueCat Web Billing can use RevenueCat-hosted checkout while RevenueCat manages subscription lifecycle and the customer portal.",
-    ar: "RevenueCat Web Billing يمكنه استخدام دفع مستضاف لدى RevenueCat بينما تدير RevenueCat دورة حياة الاشتراك وبوابة العميل."
+    en: "The Subscriptions page is for existing subscriptions. You need Product catalog for prices, API keys for STRIPE_SECRET_KEY, and Workbench Webhooks for STRIPE_WEBHOOK_SECRET.",
+    ar: "صفحة Subscriptions مخصصة للاشتراكات الحالية. أنت تحتاج Product catalog للأسعار، وAPI keys لـ STRIPE_SECRET_KEY، وWorkbench Webhooks لـ STRIPE_WEBHOOK_SECRET."
   },
-  dashboardButton: { en: "Open RevenueCat", ar: "افتح RevenueCat" },
-  webhookEndpoint: { en: "Webhook endpoint", ar: "رابط Webhook" },
+  localCommand: { en: "Local webhook command", ar: "أمر Webhook المحلي" },
   envTitle: { en: "Copy into .env.local", ar: "انسخ إلى .env.local" }
 } satisfies Record<string, LocalizedText>;

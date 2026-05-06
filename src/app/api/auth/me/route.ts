@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getOptionalCurrentUser, publicUser } from "@/lib/server/auth";
+import { getCurrentUser, publicUser } from "@/lib/server/auth";
 import { isDatabaseConfigured } from "@/lib/server/db";
 
 export async function GET() {
@@ -8,9 +8,10 @@ export async function GET() {
       return NextResponse.json({ user: null, authenticated: false, databaseConfigured: false });
     }
 
-    const user = await getOptionalCurrentUser();
+    const user = await getCurrentUser();
     return NextResponse.json({ user: user ? publicUser(user) : null, authenticated: Boolean(user), databaseConfigured: true });
-  } catch {
+  } catch (error) {
+    console.error("Optional auth lookup failed", error);
     return NextResponse.json({ user: null, authenticated: false, databaseConfigured: true });
   }
 }

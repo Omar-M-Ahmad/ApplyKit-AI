@@ -18,8 +18,6 @@ interface UserRow {
   email: string;
   plan: string;
   role: string;
-  preferred_locale?: string | null;
-  preferred_theme?: string | null;
   created_at: string;
 }
 
@@ -48,7 +46,7 @@ export async function POST(request: Request) {
     const rows = (await sql`
       insert into auth_users (id, name, email, password_hash)
       values (${id}, ${name}, ${email}, ${passwordHash})
-      returning id, name, email, plan, role, preferred_locale, preferred_theme, created_at
+      returning id, name, email, plan, role, created_at
     `) as UserRow[];
 
     const user = serializeAuthUser(rows[0]);

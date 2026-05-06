@@ -25,8 +25,6 @@ const planLimitByEvent: Record<UsageEventType, keyof ReturnType<typeof getPlanDe
  * Returns usage counted from the start of the current calendar month.
  */
 export async function getMonthlyUsage(userId: string): Promise<AccountUsageSnapshot> {
-  await ensureDatabaseSchema();
-
   const sql = getSql();
   const rows = (await sql`
     select event_type, count(*)::int as count

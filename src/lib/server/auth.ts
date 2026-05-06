@@ -9,8 +9,6 @@ const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 const EXPIRED_SESSION_CLEANUP_CHANCE = 0.08;
 
 export type UserRole = "user" | "admin";
-export type PreferredTheme = "system" | "light" | "dark";
-export type PreferredLocale = "en" | "ar";
 
 export interface AuthUser {
   id: string;
@@ -19,8 +17,6 @@ export interface AuthUser {
   createdAt: string;
   plan: string;
   role: UserRole;
-  preferredLocale: PreferredLocale;
-  preferredTheme: PreferredTheme;
 }
 
 interface UserSessionRow {
@@ -30,8 +26,6 @@ interface UserSessionRow {
   created_at: string;
   plan: string | null;
   role: string | null;
-  preferred_locale?: string | null;
-  preferred_theme?: string | null;
 }
 
 export function createId() {
@@ -46,14 +40,6 @@ export function normalizeUserRole(role?: string | null): UserRole {
   return role === "admin" ? "admin" : "user";
 }
 
-export function normalizePreferredLocale(locale?: string | null): PreferredLocale {
-  return locale === "ar" ? "ar" : "en";
-}
-
-export function normalizePreferredTheme(theme?: string | null): PreferredTheme {
-  return theme === "light" || theme === "dark" ? theme : "system";
-}
-
 export function serializeAuthUser(row: UserSessionRow): AuthUser {
   return {
     id: row.id,
@@ -61,9 +47,7 @@ export function serializeAuthUser(row: UserSessionRow): AuthUser {
     email: row.email,
     createdAt: new Date(row.created_at).toISOString(),
     plan: row.plan || "free",
-    role: normalizeUserRole(row.role),
-    preferredLocale: normalizePreferredLocale(row.preferred_locale),
-    preferredTheme: normalizePreferredTheme(row.preferred_theme)
+    role: normalizeUserRole(row.role)
   };
 }
 
@@ -74,9 +58,7 @@ export function publicUser(user: AuthUser) {
     email: user.email,
     createdAt: user.createdAt,
     plan: user.plan,
-    role: user.role,
-    preferredLocale: user.preferredLocale,
-    preferredTheme: user.preferredTheme
+    role: user.role
   };
 }
 
@@ -87,30 +69,24 @@ export async function getCurrentUser() {
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (!token) return null;
 
-  await ensureDatabaseSchema();
   maybeCleanupExpiredSessions();
 
-  const sql = getSql();
-  const tokenHash = hashToken(token);
-  const rows = (await sql`
-    select u.id, u.name, u.email, u.plan, u.role, u.preferred_locale, u.preferred_theme, u.created_at
-    from auth_sessions s
-    inner join auth_users u on u.id = s.user_id
-    where s.token_hash = ${tokenHash}
-      and s.expires_at > now()
-    limit 1
-  `) as UserSessionRow[];
-
-  const user = rows[0];
-  return user ? serializeAuthUser(user) : null;
-}
-
-
-export async function getOptionalCurrentUser() {
   try {
-    return await getCurrentUser();
+    const sql = getSql();
+    const tokenHash = hashToken(token);
+    const rows = (await sql`
+      select u.id, u.name, u.email, u.plan, u.role, u.created_at
+      from auth_sessions s
+      inner join auth_users u on u.id = s.user_id
+      where s.token_hash = ${tokenHash}
+        and s.expires_at > now()
+      limit 1
+    `) as UserSessionRow[];
+
+    const user = rows[0];
+    return user ? serializeAuthUser(user) : null;
   } catch (error) {
-    console.error("[auth] Optional current user lookup failed", error);
+    console.error("Current user lookup failed", error);
     return null;
   }
 }
@@ -140,8 +116,6 @@ export async function createSession(userId: string) {
 
 export async function destroyCurrentSession() {
   if (!isDatabaseConfigured()) return;
-
-  await ensureDatabaseSchema();
 
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;

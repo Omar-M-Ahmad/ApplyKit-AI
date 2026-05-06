@@ -1,30 +1,31 @@
 import type { Locale } from "@/i18n/routing";
 import { getVisibleNavigationItems } from "@/lib/access";
+import { PublicNavLinks } from "./nav-links";
 import { getTranslations } from "next-intl/server";
 import { AppLogo } from "./app-logo";
 import { AuthStatus } from "./auth/auth-status";
 import { LanguageSwitch } from "./language-switch";
 import { MobileNavbar } from "./mobile-navbar";
 import { ThemeToggle } from "./theme-toggle";
-import { GuestNavLinks } from "./guest-nav-links";
 
 /**
  * Main site navigation.
  *
- * Public navigation intentionally avoids database calls. Auth state is resolved
- * on the client so marketing pages stay fast and resilient when Neon is slow.
+ * Account-only links stay hidden from guests to keep product permissions clear.
+ * The Studio entry is available only after authentication because it owns saved
+ * application workflow state, ATS data, and account-specific resume versions.
  */
 export async function Navbar({ locale }: { locale: Locale }) {
   const t = await getTranslations("Nav");
   const visibleItems = getVisibleNavigationItems(null);
-  const desktopItems = visibleItems.filter((item) => item.key !== "billing");
+  const desktopItems = visibleItems.filter((item) => item.access === "public" && item.key !== "billing");
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/80 bg-background/88 backdrop-blur-xl no-print">
-      <div className="relative mx-auto flex min-h-18 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+      <div className="page-container relative flex min-h-18 items-center justify-between gap-3">
         <AppLogo locale={locale} />
 
-        <GuestNavLinks
+        <PublicNavLinks
           locale={locale}
           items={desktopItems.map((item) => ({ href: item.href, label: t(item.key) }))}
         />
@@ -45,6 +46,7 @@ export async function Navbar({ locale }: { locale: Locale }) {
             accountLabel={t("account")}
             menuLabel={t("openMenu")}
             closeLabel={t("closeMenu")}
+            initialUser={null}
           />
         </div>
       </div>

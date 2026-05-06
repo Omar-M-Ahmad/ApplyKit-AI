@@ -6,15 +6,15 @@
  * - Presents questions as a trust-building knowledge page instead of a plain grid of cards.
  * - Keeps FAQ content centralized in src/lib/content.ts.
  */
+import type { Metadata } from "next";
+import { CheckCircle2, HelpCircle, ShieldCheck } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import type { Locale } from "@/i18n/routing";
-import { faqItems, faqPageHighlights } from "@/lib/content";
 import { buildPageMetadata } from "@/lib/seo";
+import { faqItems, faqPageHighlights } from "@/lib/content";
 import { pick } from "@/lib/types";
-import { CheckCircle2, HelpCircle, ShieldCheck } from "lucide-react";
-import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -28,7 +28,7 @@ export default async function FAQPage({ params }: { params: Promise<{ locale: Lo
   return (
     <main>
       <section className="border-b border-border bg-card/55">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 lg:grid-cols-[0.95fr_1.05fr] lg:px-8 lg:py-16">
+        <div className="page-container grid gap-8 py-12 lg:grid-cols-[0.95fr_1.05fr] lg:py-16">
           <div>
             <Badge tone="primary"><HelpCircle className="h-3.5 w-3.5" /> FAQ</Badge>
             <h1 className="mt-4 max-w-3xl text-3xl font-extrabold tracking-tight sm:text-5xl">{t("title")}</h1>
@@ -48,7 +48,7 @@ export default async function FAQPage({ params }: { params: Promise<{ locale: Lo
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+      <section className="page-container py-12">
         <div className="grid gap-4 md:grid-cols-2">
           {faqItems.map((item, index) => (
             <Card key={pick(locale, item.q)} className="group overflow-hidden p-0 transition hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-lg">

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { notFound } from "next/navigation";
+import { Navbar } from "@/components/navbar";
+import { Footer } from "@/components/footer";
 import { routing, type Locale } from "@/i18n/routing";
 import { buildPageMetadata } from "@/lib/seo";
 import "../globals.css";
@@ -29,7 +31,11 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   return (
     <html lang={typedLocale} dir={typedLocale === "ar" ? "rtl" : "ltr"} data-scroll-behavior="smooth" suppressHydrationWarning>
       <body>
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        <NextIntlClientProvider>
+          <Navbar locale={typedLocale} />
+          {children}
+          <Footer locale={typedLocale} />
+        </NextIntlClientProvider>
       </body>
     </html>
   );

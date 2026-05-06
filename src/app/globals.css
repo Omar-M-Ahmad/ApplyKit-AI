@@ -5,7 +5,7 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --font-size: 16px;
+  --font-size: 16.5px;
   --font-inter: "Inter", sans-serif;
   --font-tajawal: "Tajawal", sans-serif;
   --background: #f5f7fb;
@@ -141,6 +141,23 @@ html[dir="rtl"] body {
   background: transparent;
 }
 
+
+.page-container {
+  width: min(calc(100% - 60px), 1500px);
+  margin-inline: auto;
+}
+
+@media (max-width: 640px) {
+  .page-container {
+    width: min(calc(100% - 28px), 100%);
+  }
+}
+
+.page-panel {
+  border: 1px solid var(--border);
+  background: color-mix(in oklab, var(--card) 92%, transparent);
+  border-radius: calc(var(--radius) + 12px);
+}
 
 .focus-ring {
   outline: 2px solid transparent;

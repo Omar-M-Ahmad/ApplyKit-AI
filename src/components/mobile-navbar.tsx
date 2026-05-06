@@ -6,6 +6,7 @@ import { AccountMenu, type AccountUserSummary } from "@/components/auth/account-
 import type { Locale } from "@/i18n/routing";
 import { Link, usePathname } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
+import { isAppRoutePath } from "./nav-links";
 
 export interface MobileNavItem {
   href: string;
@@ -24,31 +25,12 @@ interface MobileNavbarProps {
 
 export function MobileNavbar({ locale, items, startLabel, accountLabel, menuLabel, closeLabel, initialUser = null }: MobileNavbarProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [user, setUser] = useState<AccountUserSummary | null>(initialUser);
-  const pathname = normalizePathname(usePathname());
+  const pathname = usePathname();
+  const isAppRoute = isAppRoutePath(pathname);
 
   useEffect(() => {
     setIsOpen(false);
   }, [pathname]);
-
-  useEffect(() => {
-    if (initialUser) return;
-
-    let mounted = true;
-
-    fetch("/api/auth/me")
-      .then((response) => response.json())
-      .then((data) => {
-        if (mounted) setUser(data.user || null);
-      })
-      .catch(() => {
-        if (mounted) setUser(null);
-      });
-
-    return () => {
-      mounted = false;
-    };
-  }, [initialUser]);
 
   useEffect(() => {
     function handleEscape(event: KeyboardEvent) {
@@ -58,6 +40,8 @@ export function MobileNavbar({ locale, items, startLabel, accountLabel, menuLabe
     document.addEventListener("keydown", handleEscape);
     return () => document.removeEventListener("keydown", handleEscape);
   }, []);
+
+  if (isAppRoute) return null;
 
   return (
     <div className="lg:hidden">
@@ -81,16 +65,18 @@ export function MobileNavbar({ locale, items, startLabel, accountLabel, menuLabe
       >
         <nav className="grid gap-1" aria-label="Mobile navigation">
           {items.map((item) => {
-            const isActive = pathname === item.href || (item.href !== "/" && pathname.startsWith(`${item.href}/`));
+            const normalizedPath = pathname.replace(/^\/(ar|en)(?=\/|$)/, "") || "/";
+            const active = item.href === "/" ? normalizedPath === "/" : normalizedPath === item.href || normalizedPath.startsWith(`${item.href}/`);
+
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 locale={locale}
-                aria-current={isActive ? "page" : undefined}
+                aria-current={active ? "page" : undefined}
                 className={cn(
-                  "rounded-xl px-3 py-2.5 text-sm font-medium transition",
-                  isActive ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                  "rounded-xl px-3 py-2.5 text-sm font-semibold transition",
+                  active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                 )}
               >
                 {item.label}
@@ -98,8 +84,8 @@ export function MobileNavbar({ locale, items, startLabel, accountLabel, menuLabe
             );
           })}
           <div className="mt-2 grid gap-2 border-t border-border pt-3">
-            {user ? (
-              <AccountMenu locale={locale} user={user} compact />
+            {initialUser ? (
+              <AccountMenu locale={locale} user={initialUser} compact />
             ) : (
               <Link
                 href="/auth"
@@ -109,13 +95,18 @@ export function MobileNavbar({ locale, items, startLabel, accountLabel, menuLabe
                 {accountLabel}
               </Link>
             )}
+            {initialUser && (
+              <Link
+                href="/studio"
+                locale={locale}
+                className="rounded-xl bg-primary px-3 py-2.5 text-center text-sm font-medium text-primary-foreground transition hover:bg-primary/90"
+              >
+                {startLabel}
+              </Link>
+            )}
           </div>
         </nav>
       </div>
     </div>
   );
-}
-
-function normalizePathname(pathname: string) {
-  return pathname.replace(/^\/(ar|en)(?=\/|$)/, "") || "/";
 }

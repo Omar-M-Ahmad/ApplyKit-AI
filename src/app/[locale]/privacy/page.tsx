@@ -23,7 +23,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
   const copy = legalCopy.privacy;
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
+    <main className="page-container max-w-[980px] py-10">
       <Card className="p-6">
         <p className="mb-2 text-sm font-semibold text-primary">{pick(locale, copy.eyebrow)}</p>
         <h1 className="text-3xl font-extrabold">{pick(locale, copy.title)}</h1>

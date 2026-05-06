@@ -306,7 +306,7 @@ This phase moves the Free/Pro boundaries from UI-only hints into server-enforced
 Added/fixed:
 
 - Added protected `/en/billing` and `/ar/billing` pages.
-- Added optional RevenueCat hosted checkout, portal redirect, and webhook routes:
+- Added optional Stripe Checkout, Billing Portal, and webhook routes:
   - `/api/billing/checkout`
   - `/api/billing/portal`
   - `/api/billing/webhook`
@@ -322,13 +322,10 @@ Added/fixed:
 Optional billing environment variables:
 
 ```env
-NEXT_PUBLIC_REVENUECAT_WEB_API_KEY=""
-REVENUECAT_SECRET_API_KEY=""
-REVENUECAT_PRO_PURCHASE_URL=""
-REVENUECAT_TEAM_PURCHASE_URL=""
-REVENUECAT_CUSTOMER_PORTAL_URL="https://app.revenuecat.com/"
-REVENUECAT_WEBHOOK_AUTHORIZATION="Bearer replace-with-random-secret"
-REVENUECAT_PRO_ENTITLEMENT_ID="pro"
+STRIPE_SECRET_KEY=""
+STRIPE_PRICE_PRO_ID=""
+STRIPE_PRICE_TEAM_ID=""
+STRIPE_WEBHOOK_SECRET=""
 ```
 
 ## Phase 8 — Production DB, API Protection & Maintenance Pass
@@ -419,9 +416,9 @@ pnpm typecheck
 pnpm build
 ```
 
-## Phase 11 — Application tracking and RevenueCat billing clarity
+## Phase 11 — Application tracking and Stripe setup clarity
 
 - Added advanced per-version application tracking fields: job source, applied date, interview date, recruiter details, follow-up date, and next action.
 - Added tracking visibility inside Dashboard application cards so each resume version acts like a lightweight job application record.
-- Added a RevenueCat setup guide inside the Billing page with environment variable status checks and exact guidance for purchase links, entitlement ids, dashboard URL, and webhook authorization.
-- Kept billing optional so the product can continue running in launch-free mode while RevenueCat setup is incomplete.
+- Added a Stripe setup guide inside the Billing page with environment variable status checks and exact guidance for API keys, Price IDs, and webhook secrets.
+- Kept billing optional so the product can continue running in launch-free mode while Stripe setup is incomplete.

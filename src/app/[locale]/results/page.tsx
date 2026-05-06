@@ -28,7 +28,7 @@ export default async function ResultsPage({ params }: { params: Promise<{ locale
   const common = await getTranslations("Common");
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+    <main className="page-container py-8">
       <section className="mb-8 max-w-3xl">
         <Badge tone="primary"><TrendingUp className="h-3.5 w-3.5" /> {pick(locale, resultsCopy.badge)}</Badge>
         <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">{t("title")}</h1>

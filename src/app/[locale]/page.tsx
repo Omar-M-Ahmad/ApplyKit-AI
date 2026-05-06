@@ -6,10 +6,14 @@
  * - Preserves the hero direction while making the lower-page UX clearer, faster, and more conversion-focused.
  * - Keeps public pages independent from database-heavy workflows except for lightweight auth-aware CTA routing.
  */
-import { ProductMockup } from "@/components/landing/product-mockup";
-import { Badge } from "@/components/ui/badge";
+import type { Metadata } from "next";
+import { buildPageMetadata } from "@/lib/seo";
+import { ArrowRight, CheckCircle2, ClipboardCheck, FileText, Gauge, Linkedin, Mail, Shield, Sparkles, Target, Wand2 } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { ProductMockup } from "@/components/landing/product-mockup";
 import { Link, type Locale } from "@/i18n/routing";
 import {
   faqItems,
@@ -25,12 +29,8 @@ import {
   landingWorkflowCards,
   templates
 } from "@/lib/content";
-import { buildPageMetadata } from "@/lib/seo";
 import { isArabicLocale, pick } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { ArrowRight, CheckCircle2, ClipboardCheck, FileText, Gauge, Linkedin, Mail, Shield, Sparkles, Target, Wand2 } from "lucide-react";
-import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -49,7 +49,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
   return (
     <main>
       <section className="grid-bg border-b border-border">
-        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
+        <div className="page-container py-10 lg:py-14">
           <div className="grid items-center gap-10 lg:grid-cols-[0.95fr_1.05fr]">
             <div className="space-y-6">
               <Badge tone="primary"><Sparkles className="h-3.5 w-3.5" /> {pick(locale, landingBadge)}</Badge>
@@ -81,7 +81,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+      <section className="page-container py-14">
         <div className="grid gap-4 lg:grid-cols-3">
           {landingOutcomeMetrics.map((item) => (
             <Card key={pick(locale, item.label)} className="overflow-hidden p-5 shadow-sm">
@@ -94,7 +94,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
       </section>
 
       <section className="border-y border-border bg-card/55">
-        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+        <div className="page-container py-14">
           <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-start">
             <div className="lg:sticky lg:top-28">
               <Badge tone="warning">ATS + UX</Badge>
@@ -119,7 +119,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+      <section className="page-container py-14">
         <div className="mb-8 max-w-3xl">
           <Badge tone="primary"><Sparkles className="h-3.5 w-3.5" /> Workflow</Badge>
           <h2 className="mt-4 text-3xl font-extrabold tracking-tight">{t("solutionTitle")}</h2>
@@ -130,7 +130,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
             const Icon = workflowIcons[index];
             return (
               <Card key={pick(locale, card.title)} className="relative overflow-hidden p-5">
-                <div className="absolute -top-10 inset-e-0 h-24 w-24 rounded-full bg-primary/10 blur-2xl" />
+                <div className="absolute -top-10 end-0 h-24 w-24 rounded-full bg-primary/10 blur-2xl" />
                 <p className="text-xs font-bold uppercase tracking-wide text-primary">{pick(locale, card.eyebrow)}</p>
                 <Icon className="mt-4 h-5 w-5 text-primary" />
                 <h3 className="mt-4 font-semibold">{pick(locale, card.title)}</h3>
@@ -142,7 +142,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
       </section>
 
       <section className="border-y border-border bg-card/55">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-14 sm:px-6 lg:grid-cols-[1fr_1fr] lg:px-8">
+        <div className="page-container grid gap-8 py-14 lg:grid-cols-[1fr_1fr]">
           <div>
             <h2 className="text-3xl font-extrabold tracking-tight">{t("howTitle")}</h2>
             <div className="mt-6 grid gap-4">
@@ -176,7 +176,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+      <section className="page-container py-14">
         <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <h2 className="text-3xl font-extrabold tracking-tight">{t("templatesTitle")}</h2>
@@ -220,7 +220,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
       </section>
 
       <section className="border-y border-border bg-card/55">
-        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+        <div className="page-container py-14">
           <h2 className="mb-6 text-3xl font-extrabold tracking-tight">{t("solutionFeaturesTitle")}</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {landingFeatures.map((feature, index) => {
@@ -239,7 +239,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+      <section className="page-container py-14">
         <div className="rounded-[28px] bg-[#071A33] p-8 text-white sm:p-10 lg:p-12">
           <div className="grid items-center gap-6 lg:grid-cols-[1fr_auto]">
             <div>
@@ -254,7 +254,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 pb-14 sm:px-6 lg:px-8">
+      <section className="page-container pb-14">
         <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div>
             <h2 className="text-3xl font-extrabold tracking-tight">{t("faqTitle")}</h2>

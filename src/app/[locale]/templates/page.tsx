@@ -23,7 +23,7 @@ export default async function TemplatesPage({ params }: { params: Promise<{ loca
   const common = await getTranslations("Common");
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+    <main className="page-container py-8">
       <section className="mb-8 max-w-3xl">
         <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{t("title")}</h1>
         <p className="mt-3 text-base leading-7 text-muted-foreground">{t("subtitle")}</p>
