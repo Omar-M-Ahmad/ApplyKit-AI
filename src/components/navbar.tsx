@@ -1,7 +1,6 @@
 import type { Locale } from "@/i18n/routing";
 import { Link } from "@/i18n/routing";
 import { getVisibleNavigationItems } from "@/lib/access";
-import { getCurrentUser } from "@/lib/server/auth";
 import { getTranslations } from "next-intl/server";
 import { AppLogo } from "./app-logo";
 import { AuthStatus } from "./auth/auth-status";
@@ -12,14 +11,12 @@ import { ThemeToggle } from "./theme-toggle";
 /**
  * Main site navigation.
  *
- * Account-only links stay hidden from guests to keep product permissions clear.
- * The Studio entry is available only after authentication because it owns saved
- * application workflow state, ATS data, and account-specific resume versions.
+ * Public navigation intentionally avoids database calls. Auth state is resolved
+ * on the client so marketing pages stay fast and resilient when Neon is slow.
  */
 export async function Navbar({ locale }: { locale: Locale }) {
   const t = await getTranslations("Nav");
-  const user = await getCurrentUser();
-  const visibleItems = getVisibleNavigationItems(user);
+  const visibleItems = getVisibleNavigationItems(null);
   const desktopItems = visibleItems.filter((item) => item.key !== "billing");
 
   return (
@@ -44,19 +41,7 @@ export async function Navbar({ locale }: { locale: Locale }) {
           <LanguageSwitch label={t("language")} />
           <ThemeToggle label={t("theme")} />
           <div className="hidden lg:block">
-            <AuthStatus
-              locale={locale}
-              initialUser={
-                user
-                  ? {
-                      name: user.name,
-                      email: user.email,
-                      role: user.role,
-                      plan: user.plan,
-                    }
-                  : null
-              }
-            />
+            <AuthStatus locale={locale} />
           </div>
           <MobileNavbar
             locale={locale}
@@ -68,16 +53,6 @@ export async function Navbar({ locale }: { locale: Locale }) {
             accountLabel={t("account")}
             menuLabel={t("openMenu")}
             closeLabel={t("closeMenu")}
-            initialUser={
-              user
-                ? {
-                    name: user.name,
-                    email: user.email,
-                    role: user.role,
-                    plan: user.plan,
-                  }
-                : null
-            }
           />
         </div>
       </div>

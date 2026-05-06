@@ -83,12 +83,12 @@ export function publicUser(user: AuthUser) {
 export async function getCurrentUser() {
   if (!isDatabaseConfigured()) return null;
 
-  await ensureDatabaseSchema();
-  maybeCleanupExpiredSessions();
-
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (!token) return null;
+
+  await ensureDatabaseSchema();
+  maybeCleanupExpiredSessions();
 
   const sql = getSql();
   const tokenHash = hashToken(token);
@@ -103,6 +103,16 @@ export async function getCurrentUser() {
 
   const user = rows[0];
   return user ? serializeAuthUser(user) : null;
+}
+
+
+export async function getOptionalCurrentUser() {
+  try {
+    return await getCurrentUser();
+  } catch (error) {
+    console.error("[auth] Optional current user lookup failed", error);
+    return null;
+  }
 }
 
 export async function requireCurrentUser() {

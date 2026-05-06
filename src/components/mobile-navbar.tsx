@@ -24,11 +24,31 @@ interface MobileNavbarProps {
 
 export function MobileNavbar({ locale, items, startLabel, accountLabel, menuLabel, closeLabel, initialUser = null }: MobileNavbarProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const [user, setUser] = useState<AccountUserSummary | null>(initialUser);
   const pathname = usePathname();
 
   useEffect(() => {
     setIsOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (initialUser) return;
+
+    let mounted = true;
+
+    fetch("/api/auth/me")
+      .then((response) => response.json())
+      .then((data) => {
+        if (mounted) setUser(data.user || null);
+      })
+      .catch(() => {
+        if (mounted) setUser(null);
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, [initialUser]);
 
   useEffect(() => {
     function handleEscape(event: KeyboardEvent) {
@@ -71,8 +91,8 @@ export function MobileNavbar({ locale, items, startLabel, accountLabel, menuLabe
             </Link>
           ))}
           <div className="mt-2 grid gap-2 border-t border-border pt-3">
-            {initialUser ? (
-              <AccountMenu locale={locale} user={initialUser} compact />
+            {user ? (
+              <AccountMenu locale={locale} user={user} compact />
             ) : (
               <Link
                 href="/auth"

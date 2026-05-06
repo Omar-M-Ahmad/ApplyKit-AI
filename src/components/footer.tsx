@@ -9,7 +9,9 @@ export async function Footer({ locale }: { locale: Locale }) {
   const nav = await getTranslations("Nav");
 
   const links = [
-    ...navigationItems.map((item) => ({ href: item.href, label: nav(item.key) })),
+    ...navigationItems
+      .filter((item) => item.access === "public")
+      .map((item) => ({ href: item.href, label: nav(item.key) })),
     { href: "/auth", label: nav("account") },
     { href: "/privacy", label: t("privacy") },
     { href: "/terms", label: t("terms") }
