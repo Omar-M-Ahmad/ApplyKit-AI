@@ -1,17 +1,42 @@
 import type { ApplicationStatus, LocalizedText, TemplateCategory } from "./types";
 
 export const authCopy = {
-  badge: { en: "Account", ar: "الحساب" },
+  badge: { en: "Secure workspace", ar: "مساحة عمل آمنة" },
   title: { en: "Save every resume version to your account.", ar: "احفظ كل نسخ السيرة داخل حسابك." },
   subtitle: {
     en: "Create an account or sign in to sync Studio versions, dashboard data, and exported application kits through the database.",
     ar: "أنشئ حسابًا أو سجل الدخول لمزامنة نسخ الاستوديو وبيانات اللوحة وحزم التقديم عبر قاعدة البيانات."
   },
+  loginPanelTitle: { en: "Welcome back to your job application workspace.", ar: "مرحبًا بعودتك إلى مساحة التقديم الذكية." },
+  registerPanelTitle: { en: "Build stronger applications from the first session.", ar: "ابدأ ببناء ملفات تقديم أقوى من أول جلسة." },
+  panelSubtitle: {
+    en: "Keep your CV versions, ATS checks, cover letters, and job-specific improvements in one focused account.",
+    ar: "احفظ نسخ السيرة، فحص ATS، خطابات التقديم، والتحسينات الخاصة بكل وظيفة داخل حساب واحد واضح."
+  },
+  panelPointOne: { en: "Job-specific resume versions", ar: "نسخ سيرة مخصصة لكل وظيفة" },
+  panelPointTwo: { en: "Clear ATS improvement history", ar: "سجل واضح لتحسينات ATS" },
+  panelPointThree: { en: "Clean Arabic and English workflow", ar: "تجربة عربية وإنجليزية مرتبة" },
+  loginSubtitle: {
+    en: "Sign in to continue improving saved applications.",
+    ar: "سجل الدخول للمتابعة على ملفات التقديم المحفوظة."
+  },
+  registerSubtitle: {
+    en: "Create your account and keep every application kit synced.",
+    ar: "أنشئ حسابك واحفظ كل حزم التقديم بشكل منظم."
+  },
   signIn: { en: "Sign in", ar: "تسجيل الدخول" },
   createAccount: { en: "Create account", ar: "إنشاء حساب" },
   name: { en: "Name", ar: "الاسم" },
-  email: { en: "Email", ar: "البريد الإلكتروني" },
+  email: { en: "Email address", ar: "البريد الإلكتروني" },
   password: { en: "Password", ar: "كلمة المرور" },
+  rememberMe: { en: "Remember me", ar: "تذكرني" },
+  forgotPassword: { en: "Forgot password?", ar: "نسيت كلمة المرور؟" },
+  noAccount: { en: "Do not have an account?", ar: "لا تملك حسابًا؟" },
+  hasAccount: { en: "Already have an account?", ar: "لديك حساب بالفعل؟" },
+  legalPrefix: { en: "By continuing, you agree to our", ar: "بالمتابعة أنت توافق على" },
+  terms: { en: "terms", ar: "الشروط" },
+  privacy: { en: "privacy policy", ar: "سياسة الخصوصية" },
+  and: { en: "and", ar: "و" },
   continue: { en: "Continue", ar: "متابعة" },
   working: { en: "Working...", ar: "جاري التنفيذ..." },
   success: { en: "Signed in. Redirecting to dashboard...", ar: "تم تسجيل الدخول. جارٍ فتح اللوحة..." },
