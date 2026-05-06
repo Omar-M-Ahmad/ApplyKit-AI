@@ -84,6 +84,8 @@ interface AuthUser {
   role?: string;
 }
 
+export type StudioWorkspaceView = "studio" | "job" | "versions";
+
 const applicationStatuses: ApplicationStatus[] = ["draft", "saved", "applied", "interviewing", "offer", "rejected"];
 
 const iconMap = {
@@ -103,7 +105,7 @@ const iconMap = {
   target: Target
 };
 
-export function StudioWorkspace({ locale }: { locale: Locale }) {
+export function StudioWorkspace({ locale, view = "studio" }: { locale: Locale; view?: StudioWorkspaceView }) {
   const t = useTranslations("Studio");
   const common = useTranslations("Common");
   const [versions, setVersions] = useState<ResumeVersion[]>(() => [createResumeVersion({ name: pick(locale, studioCopy.versions.defaultName) })]);
@@ -636,8 +638,23 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
     });
   }
 
+  const workspaceIntro = getWorkspaceIntro(locale, view);
+
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
+    <div className="mx-auto w-full max-w-7xl">
+      <section className="mb-5 grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
+        <div>
+          <Badge tone="primary">{workspaceIntro.eyebrow}</Badge>
+          <h1 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">{workspaceIntro.title}</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{workspaceIntro.subtitle}</p>
+        </div>
+        <div className="flex flex-wrap gap-2 lg:justify-end">
+          <Link href="/studio" locale={locale} className={cn("focus-ring rounded-xl border px-3 py-2 text-xs font-bold transition", view === "studio" ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:bg-secondary")}>{workspaceIntro.studio}</Link>
+          <Link href="/studio/job" locale={locale} className={cn("focus-ring rounded-xl border px-3 py-2 text-xs font-bold transition", view === "job" ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:bg-secondary")}>{workspaceIntro.job}</Link>
+          <Link href="/studio/versions" locale={locale} className={cn("focus-ring rounded-xl border px-3 py-2 text-xs font-bold transition", view === "versions" ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:bg-secondary")}>{workspaceIntro.versions}</Link>
+        </div>
+      </section>
+
       <TopWorkspaceBar
         locale={locale}
         progress={progress}
@@ -667,55 +684,58 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
         planLabel={`${pick(locale, planCopy.currentPlan)}: ${pick(locale, activePlan.name)}`}
       />
 
-      <VersionManager
-        locale={locale}
-        versions={versions}
-        activeVersion={activeVersion}
-        activeVersionId={activeVersionId}
-        setActiveVersionId={selectActiveVersion}
-        updateVersionName={updateVersionName}
-        updateMetadata={updateMetadata}
-        createNewVersion={createNewVersion}
-        duplicateActiveVersion={duplicateActiveVersion}
-        deleteActiveVersion={deleteActiveVersion}
-        canCreateVersion={canCreateMoreVersions}
-        planName={pick(locale, activePlan.name)}
-        usageText={`${activePlanUsage.resumeVersions}/${activePlan.maxResumeVersions ?? "∞"}`}
-        limitReachedLabel={pick(locale, planCopy.limitReached)}
-        upgradeLabel={pick(locale, planCopy.upgradeCta)}
-      />
+      {saveStatus && <p className="no-print mt-3 text-xs font-semibold text-success">{saveStatus}</p>}
 
-      {saveStatus && <p className="no-print mt-3 text-xs text-success">{saveStatus}</p>}
+      {view === "studio" && (
+        <div className="mt-5 grid min-h-[calc(100vh-260px)] gap-5 xl:grid-cols-2">
+          <InterviewPanel
+            locale={locale}
+            draft={draft}
+            completed={completed}
+            progress={progress}
+            expandedId={expandedId}
+            setExpandedId={setExpandedId}
+            updateField={updateField}
+            sendToAI={sendToAI}
+            suggestions={suggestions}
+            chatInput={chatInput}
+            setChatInput={setChatInput}
+            isPending={isPending}
+            messages={messages}
+            error={error}
+            goToNextQuestion={goToNextQuestion}
+            onSave={saveDraft}
+          />
 
-      <div className="mt-5 grid min-h-[calc(100vh-245px)] gap-5 lg:grid-cols-[minmax(350px,0.42fr)_minmax(0,0.58fr)]">
-        <InterviewPanel
-          locale={locale}
-          draft={draft}
-          completed={completed}
-          progress={progress}
-          expandedId={expandedId}
-          setExpandedId={setExpandedId}
-          updateField={updateField}
-          sendToAI={sendToAI}
-          suggestions={suggestions}
-          chatInput={chatInput}
-          setChatInput={setChatInput}
-          isPending={isPending}
-          messages={messages}
-          error={error}
-          goToNextQuestion={goToNextQuestion}
-          onSave={saveDraft}
-        />
+          <OutputPanel
+            locale={locale}
+            draft={draft}
+            metadata={metadata}
+            activeTab={activeTab}
+            setActiveTab={(tab) => {
+              setActiveTab(tab);
+              setActiveStage(tab === "ats" ? "optimize" : tab === "kit" || tab === "cover" || tab === "linkedin" ? "finalize" : "interview");
+            }}
+            atsScore={atsScore}
+            jobMatch={jobMatch}
+            missingKeywords={missingKeywords}
+            scoreBreakdown={scoreBreakdown}
+            jobAnalysis={jobAnalysis}
+            isAnalyzingJob={isAnalyzingJob}
+            jobAnalysisError={jobAnalysisError}
+            onAnalyzeJobMatch={analyzeJobMatch}
+            onCreateOptimizedVersion={createOptimizedVersionFromAnalysis}
+          />
+        </div>
+      )}
 
-        <OutputPanel
+      {view === "job" && (
+        <JobMatchWorkspace
           locale={locale}
           draft={draft}
           metadata={metadata}
-          activeTab={activeTab}
-          setActiveTab={(tab) => {
-            setActiveTab(tab);
-            setActiveStage(tab === "ats" ? "optimize" : tab === "kit" || tab === "cover" || tab === "linkedin" ? "finalize" : "interview");
-          }}
+          updateField={updateField}
+          updateMetadata={updateMetadata}
           atsScore={atsScore}
           jobMatch={jobMatch}
           missingKeywords={missingKeywords}
@@ -726,10 +746,271 @@ export function StudioWorkspace({ locale }: { locale: Locale }) {
           onAnalyzeJobMatch={analyzeJobMatch}
           onCreateOptimizedVersion={createOptimizedVersionFromAnalysis}
         />
-      </div>
+      )}
+
+      {view === "versions" && (
+        <VersionsWorkspace
+          locale={locale}
+          versions={versions}
+          activeVersion={activeVersion}
+          activeVersionId={activeVersionId}
+          setActiveVersionId={selectActiveVersion}
+          updateVersionName={updateVersionName}
+          updateMetadata={updateMetadata}
+          createNewVersion={createNewVersion}
+          duplicateActiveVersion={duplicateActiveVersion}
+          deleteActiveVersion={deleteActiveVersion}
+          canCreateVersion={canCreateMoreVersions}
+          planName={pick(locale, activePlan.name)}
+          usageText={`${activePlanUsage.resumeVersions}/${activePlan.maxResumeVersions ?? "∞"}`}
+          limitReachedLabel={pick(locale, planCopy.limitReached)}
+          upgradeLabel={pick(locale, planCopy.upgradeCta)}
+          onExportKit={exportApplicationKit}
+        />
+      )}
     </div>
   );
 }
+
+function getWorkspaceIntro(locale: Locale, view: StudioWorkspaceView) {
+  const copy = {
+    studio: {
+      eyebrow: { en: "AI Studio", ar: "استوديو الذكاء الاصطناعي" },
+      title: { en: "Build the application while watching the result live.", ar: "ابنِ ملف التقديم وشاهد النتيجة مباشرة." },
+      subtitle: { en: "The workspace stays split in two: conversation and guided editing on one side, live resume, ATS, cover letter, and kit output on the other.", ar: "تبقى مساحة العمل مقسومة بوضوح: المحادثة والتحرير الموجّه في جهة، والنتيجة المباشرة وATS وخطاب التقديم في الجهة الأخرى." }
+    },
+    job: {
+      eyebrow: { en: "Job matching", ar: "مطابقة الوظيفة" },
+      title: { en: "Compare one job with one resume version.", ar: "قارن وظيفة محددة مع نسخة السيرة الحالية." },
+      subtitle: { en: "Paste the job description, add company context, then run a focused match analysis with clear gaps and next actions.", ar: "أضف وصف الوظيفة وسياق الشركة، ثم شغّل تحليل تطابق واضح يعرض الفجوات والخطوات التالية." }
+    },
+    versions: {
+      eyebrow: { en: "Resume versions", ar: "نسخ السيرة" },
+      title: { en: "Control every generated version without clutter.", ar: "تحكّم بكل نسخة تم إنشاؤها بدون ازدحام." },
+      subtitle: { en: "Create, duplicate, rename, delete, and continue the right version from one dedicated page.", ar: "أنشئ، انسخ، أعد تسمية، احذف، وتابع النسخة المناسبة من صفحة مخصصة وواضحة." }
+    }
+  } as const;
+
+  return {
+    eyebrow: pick(locale, copy[view].eyebrow),
+    title: pick(locale, copy[view].title),
+    subtitle: pick(locale, copy[view].subtitle),
+    studio: locale === "ar" ? "الاستوديو" : "Studio",
+    job: locale === "ar" ? "مطابقة الوظيفة" : "Job match",
+    versions: locale === "ar" ? "النسخ" : "Versions"
+  };
+}
+
+function JobMatchWorkspace({ locale, draft, metadata, updateField, updateMetadata, atsScore, jobMatch, missingKeywords, scoreBreakdown, jobAnalysis, isAnalyzingJob, jobAnalysisError, onAnalyzeJobMatch, onCreateOptimizedVersion }: {
+  locale: Locale;
+  draft: ResumeDraft;
+  metadata: ApplicationMetadata;
+  updateField: (id: keyof ResumeDraft, value: string) => void;
+  updateMetadata: <T extends keyof ApplicationMetadata>(field: T, value: ApplicationMetadata[T]) => void;
+  atsScore: number;
+  jobMatch: number;
+  missingKeywords: string[];
+  scoreBreakdown: ReturnType<typeof getResumeScoreBreakdown>;
+  jobAnalysis?: JobMatchAnalysis;
+  isAnalyzingJob: boolean;
+  jobAnalysisError: string;
+  onAnalyzeJobMatch: () => void;
+  onCreateOptimizedVersion: () => void;
+}) {
+  const direction = getTextDirection(locale);
+  const labels = locale === "ar" ? {
+    jobInfo: "تفاصيل الوظيفة",
+    jobInfoBody: "هذه البيانات تساعد النظام على مقارنة السيرة مع الوظيفة المستهدفة بشكل أوضح.",
+    company: "اسم الشركة",
+    jobUrl: "رابط الوظيفة",
+    source: "مصدر الوظيفة",
+    recruiter: "مسؤول التوظيف",
+    recruiterEmail: "بريد مسؤول التوظيف",
+    jobDescription: "وصف الوظيفة",
+    notes: "ملاحظات خاصة",
+    analyze: "تحليل التطابق",
+    placeholder: "الصق وصف الوظيفة هنا: المسؤوليات، المهارات المطلوبة، التقنيات، وسنوات الخبرة..."
+  } : {
+    jobInfo: "Job details",
+    jobInfoBody: "These details help the system compare your resume with the target role more clearly.",
+    company: "Company name",
+    jobUrl: "Job URL",
+    source: "Job source",
+    recruiter: "Recruiter",
+    recruiterEmail: "Recruiter email",
+    jobDescription: "Job description",
+    notes: "Private notes",
+    analyze: "Analyze match",
+    placeholder: "Paste the job description here: responsibilities, required skills, stack, and experience level..."
+  };
+
+  return (
+    <div className="mt-5 grid gap-5 xl:grid-cols-[0.95fr_1.05fr]">
+      <Card className="p-5">
+        <div className="mb-5">
+          <h2 className="text-lg font-extrabold">{labels.jobInfo}</h2>
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">{labels.jobInfoBody}</p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <StudioTextInput label={labels.company} value={metadata.targetCompany} onChange={(value) => updateMetadata("targetCompany", value)} />
+          <StudioTextInput label={labels.jobUrl} value={metadata.targetJobUrl} onChange={(value) => updateMetadata("targetJobUrl", value)} />
+          <StudioTextInput label={labels.source} value={metadata.jobSource} onChange={(value) => updateMetadata("jobSource", value)} />
+          <StudioTextInput label={labels.recruiter} value={metadata.recruiterName} onChange={(value) => updateMetadata("recruiterName", value)} />
+          <div className="sm:col-span-2"><StudioTextInput label={labels.recruiterEmail} value={metadata.recruiterEmail} onChange={(value) => updateMetadata("recruiterEmail", value)} /></div>
+          <label className="block text-sm font-semibold sm:col-span-2">
+            {labels.jobDescription}
+            <textarea
+              dir={direction}
+              value={draft.jobDescription}
+              onChange={(event) => updateField("jobDescription", event.target.value)}
+              placeholder={labels.placeholder}
+              className="focus-ring mt-2 min-h-56 w-full resize-none rounded-2xl border border-border bg-background p-4 text-sm leading-6"
+            />
+          </label>
+          <label className="block text-sm font-semibold sm:col-span-2">
+            {labels.notes}
+            <textarea
+              dir={direction}
+              value={metadata.privateNotes}
+              onChange={(event) => updateMetadata("privateNotes", event.target.value)}
+              className="focus-ring mt-2 min-h-28 w-full resize-none rounded-2xl border border-border bg-background p-4 text-sm leading-6"
+            />
+          </label>
+        </div>
+        <Button type="button" className="mt-5 h-11 rounded-xl px-5 font-bold" onClick={onAnalyzeJobMatch} disabled={isAnalyzingJob}>
+          <Target className="h-4 w-4" /> {isAnalyzingJob ? (locale === "ar" ? "جاري التحليل..." : "Analyzing...") : labels.analyze}
+        </Button>
+      </Card>
+
+      <ATSReview
+        locale={locale}
+        draft={draft}
+        atsScore={atsScore}
+        jobMatch={jobMatch}
+        missingKeywords={missingKeywords}
+        scoreBreakdown={scoreBreakdown}
+        jobAnalysis={jobAnalysis}
+        isAnalyzingJob={isAnalyzingJob}
+        jobAnalysisError={jobAnalysisError}
+        onAnalyzeJobMatch={onAnalyzeJobMatch}
+        onCreateOptimizedVersion={onCreateOptimizedVersion}
+      />
+    </div>
+  );
+}
+
+function VersionsWorkspace({ locale, versions, activeVersion, activeVersionId, setActiveVersionId, updateVersionName, updateMetadata, createNewVersion, duplicateActiveVersion, deleteActiveVersion, canCreateVersion, planName, usageText, limitReachedLabel, upgradeLabel, onExportKit }: {
+  locale: Locale;
+  versions: ResumeVersion[];
+  activeVersion?: ResumeVersion;
+  activeVersionId: string;
+  setActiveVersionId: (id: string) => void;
+  updateVersionName: (value: string) => void;
+  updateMetadata: <T extends keyof ApplicationMetadata>(field: T, value: ApplicationMetadata[T]) => void;
+  createNewVersion: () => void;
+  duplicateActiveVersion: () => void;
+  deleteActiveVersion: () => void;
+  canCreateVersion: boolean;
+  planName: string;
+  usageText: string;
+  limitReachedLabel: string;
+  upgradeLabel: string;
+  onExportKit: () => void;
+}) {
+  const labels = locale === "ar" ? {
+    active: "النسخة النشطة",
+    create: "نسخة جديدة",
+    duplicate: "نسخ النسخة",
+    delete: "حذف النسخة",
+    edit: "تعديل في الاستوديو",
+    export: "تصدير الحزمة",
+    ats: "ATS",
+    match: "تطابق الوظيفة",
+    updated: "آخر تعديل"
+  } : {
+    active: "Active version",
+    create: "New version",
+    duplicate: "Duplicate",
+    delete: "Delete",
+    edit: "Edit in Studio",
+    export: "Export kit",
+    ats: "ATS",
+    match: "Job match",
+    updated: "Updated"
+  };
+
+  return (
+    <div className="mt-5 space-y-5">
+      <VersionManager
+        locale={locale}
+        versions={versions}
+        activeVersion={activeVersion}
+        activeVersionId={activeVersionId}
+        setActiveVersionId={setActiveVersionId}
+        updateVersionName={updateVersionName}
+        updateMetadata={updateMetadata}
+        createNewVersion={createNewVersion}
+        duplicateActiveVersion={duplicateActiveVersion}
+        deleteActiveVersion={deleteActiveVersion}
+        canCreateVersion={canCreateVersion}
+        planName={planName}
+        usageText={usageText}
+        limitReachedLabel={limitReachedLabel}
+        upgradeLabel={upgradeLabel}
+      />
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        {versions.map((version) => {
+          const isActive = version.id === activeVersionId;
+          return (
+            <Card key={version.id} className={cn("p-5 transition", isActive && "border-primary shadow-lg shadow-primary/10")}>
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="truncate text-base font-extrabold">{version.name}</h3>
+                    {isActive && <Badge tone="primary">{labels.active}</Badge>}
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">{labels.updated}: {new Date(version.updatedAt).toLocaleDateString(locale)}</p>
+                </div>
+                <button type="button" onClick={() => setActiveVersionId(version.id)} className="focus-ring rounded-xl border border-border px-3 py-2 text-xs font-bold hover:bg-secondary">
+                  {labels.active}
+                </button>
+              </div>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <WorkspaceMetric label={labels.ats} value={`${getAtsScore(version.draft)}/100`} tone="success" />
+                <WorkspaceMetric label={labels.match} value={`${getJobMatch(version.draft)}%`} tone="primary" />
+              </div>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Link href="/studio" locale={locale} onClick={() => setActiveVersionId(version.id)} className="focus-ring inline-flex h-9 items-center justify-center rounded-lg bg-primary px-3 text-xs font-bold text-primary-foreground hover:bg-primary/90">{labels.edit}</Link>
+                {isActive && <Button type="button" size="sm" variant="secondary" onClick={duplicateActiveVersion}><Copy className="h-3.5 w-3.5" /> {labels.duplicate}</Button>}
+                {isActive && <Button type="button" size="sm" variant="secondary" onClick={onExportKit}><Download className="h-3.5 w-3.5" /> {labels.export}</Button>}
+                {isActive && <Button type="button" size="sm" variant="secondary" onClick={deleteActiveVersion}><Trash2 className="h-3.5 w-3.5" /> {labels.delete}</Button>}
+              </div>
+              {!canCreateVersion && <p className="mt-3 text-xs text-warning">{limitReachedLabel} <Link href="/pricing" locale={locale} className="font-bold underline">{upgradeLabel}</Link></p>}
+            </Card>
+          );
+        })}
+      </div>
+      <Button type="button" className="h-11 rounded-xl px-5 font-bold" onClick={createNewVersion} disabled={!canCreateVersion}>
+        <Plus className="h-4 w-4" /> {labels.create}
+      </Button>
+    </div>
+  );
+}
+
+function StudioTextInput({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  return (
+    <label className="block text-sm font-semibold">
+      {label}
+      <input
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="focus-ring mt-2 h-11 w-full rounded-xl border border-border bg-background px-3 text-sm"
+      />
+    </label>
+  );
+}
+
 
 function TopWorkspaceBar({ locale, progress, atsScore, jobMatch, missingCount, activeStage, onStageChange, onSave, onPrint, onExportResumePdf, onExportCoverPdf, onExportKitPdf, onExportKit, saveLabel, printLabel, exportResumeLabel, exportCoverLabel, exportKitPdfLabel, exportKitLabel, exportTemplateLabel, exportTemplateHint, selectedTemplateId, onTemplateChange, cloudLabel, isCloudSaving, planLabel }: {
   locale: Locale;

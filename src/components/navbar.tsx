@@ -1,5 +1,4 @@
 import type { Locale } from "@/i18n/routing";
-import { Link } from "@/i18n/routing";
 import { getVisibleNavigationItems } from "@/lib/access";
 import { getTranslations } from "next-intl/server";
 import { AppLogo } from "./app-logo";
@@ -7,6 +6,7 @@ import { AuthStatus } from "./auth/auth-status";
 import { LanguageSwitch } from "./language-switch";
 import { MobileNavbar } from "./mobile-navbar";
 import { ThemeToggle } from "./theme-toggle";
+import { GuestNavLinks } from "./guest-nav-links";
 
 /**
  * Main site navigation.
@@ -24,18 +24,10 @@ export async function Navbar({ locale }: { locale: Locale }) {
       <div className="relative mx-auto flex min-h-18 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <AppLogo locale={locale} />
 
-        <nav className="hidden min-w-0 max-w-155 items-center justify-center gap-2 overflow-hidden rounded-lg bg-card py-2 px-5 shadow-md dark:shadow-slate-800 lg:flex">
-          {desktopItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              locale={locale}
-              className="whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-secondary hover:text-foreground 2xl:px-3 2xl:text-sm"
-            >
-              {t(item.key)}
-            </Link>
-          ))}
-        </nav>
+        <GuestNavLinks
+          locale={locale}
+          items={desktopItems.map((item) => ({ href: item.href, label: t(item.key) }))}
+        />
 
         <div className="flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2">
           <LanguageSwitch label={t("language")} />

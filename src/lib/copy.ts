@@ -61,6 +61,11 @@ export const appShellCopy = {
   theme: { en: "Theme", ar: "الوضع" },
   dashboard: { en: "Dashboard", ar: "لوحة التحكم" },
   studio: { en: "Studio", ar: "الاستوديو" },
+  jobDetails: { en: "Job match", ar: "مطابقة الوظيفة" },
+  versions: { en: "Versions", ar: "النسخ" },
+  openSidebar: { en: "Open sidebar", ar: "فتح القائمة الجانبية" },
+  closeSidebar: { en: "Close sidebar", ar: "إغلاق القائمة الجانبية" },
+  loading: { en: "Preparing workspace...", ar: "جاري تجهيز الصفحة..." },
   templates: { en: "Templates", ar: "القوالب" },
   billing: { en: "Billing", ar: "الفوترة" },
   settings: { en: "Settings", ar: "الإعدادات" },
@@ -93,7 +98,20 @@ export const settingsCopy = {
   noteBody: {
     en: "The selected language and mode are stored on your account, then mirrored locally for a faster first paint on the next visit.",
     ar: "يتم حفظ اللغة والوضع داخل حسابك، ثم مزامنتها محليًا لتسريع تحميل الواجهة في الزيارات القادمة."
-  }
+  },
+  billingTitle: { en: "Billing settings", ar: "إعدادات الفاتورة" },
+  billingBody: { en: "Review your active plan and open billing controls from one protected place.", ar: "راجع خطتك الحالية وافتح أدوات الفوترة من مكان محمي واحد." },
+  openBilling: { en: "Open billing", ar: "فتح الفوترة" },
+  accountTitle: { en: "Name, email, language, and mode", ar: "الاسم والبريد واللغة والوضع" },
+  autoSaved: { en: "Preference saved automatically.", ar: "تم حفظ التفضيل تلقائيًا." },
+  passwordTitle: { en: "Change password", ar: "تغيير كلمة المرور" },
+  passwordBody: { en: "Update your account password. Use a strong password that is not reused elsewhere.", ar: "حدّث كلمة مرور حسابك. استخدم كلمة قوية وغير مستخدمة في مكان آخر." },
+  currentPassword: { en: "Current password", ar: "كلمة المرور الحالية" },
+  newPassword: { en: "New password", ar: "كلمة المرور الجديدة" },
+  confirmPassword: { en: "Confirm new password", ar: "تأكيد كلمة المرور الجديدة" },
+  passwordUpdated: { en: "Password updated.", ar: "تم تغيير كلمة المرور." },
+  passwordMismatch: { en: "New passwords do not match.", ar: "كلمتا المرور غير متطابقتين." },
+  updatePassword: { en: "Update password", ar: "تحديث كلمة المرور" }
 } satisfies Record<string, LocalizedText>;
 
 export const dashboardCopy = {

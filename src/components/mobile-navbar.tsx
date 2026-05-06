@@ -25,7 +25,7 @@ interface MobileNavbarProps {
 export function MobileNavbar({ locale, items, startLabel, accountLabel, menuLabel, closeLabel, initialUser = null }: MobileNavbarProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [user, setUser] = useState<AccountUserSummary | null>(initialUser);
-  const pathname = usePathname();
+  const pathname = normalizePathname(usePathname());
 
   useEffect(() => {
     setIsOpen(false);
@@ -80,16 +80,23 @@ export function MobileNavbar({ locale, items, startLabel, accountLabel, menuLabe
         )}
       >
         <nav className="grid gap-1" aria-label="Mobile navigation">
-          {items.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              locale={locale}
-              className="rounded-xl px-3 py-2.5 text-sm font-medium text-muted-foreground transition hover:bg-secondary hover:text-foreground"
-            >
-              {item.label}
-            </Link>
-          ))}
+          {items.map((item) => {
+            const isActive = pathname === item.href || (item.href !== "/" && pathname.startsWith(`${item.href}/`));
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                locale={locale}
+                aria-current={isActive ? "page" : undefined}
+                className={cn(
+                  "rounded-xl px-3 py-2.5 text-sm font-medium transition",
+                  isActive ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                )}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
           <div className="mt-2 grid gap-2 border-t border-border pt-3">
             {user ? (
               <AccountMenu locale={locale} user={user} compact />
@@ -107,4 +114,8 @@ export function MobileNavbar({ locale, items, startLabel, accountLabel, menuLabe
       </div>
     </div>
   );
+}
+
+function normalizePathname(pathname: string) {
+  return pathname.replace(/^\/(ar|en)(?=\/|$)/, "") || "/";
 }
