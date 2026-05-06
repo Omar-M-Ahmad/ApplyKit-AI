@@ -19,7 +19,6 @@ export interface NavigationItem {
 
 export const navigationItems: NavigationItem[] = [
   { href: "/", key: "home", access: "public" },
-  // { href: "/studio", key: "studio", access: "auth" },
   { href: "/templates", key: "templates", access: "public" },
   { href: "/pricing", key: "pricing", access: "public" },
   { href: "/billing", key: "billing", access: "auth" },
