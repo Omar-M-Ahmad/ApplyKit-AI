@@ -3,67 +3,38 @@ import { routing, type Locale } from "@/i18n/routing";
 import { getCurrentUser } from "@/lib/server/auth";
 import { serverError } from "@/lib/server/http";
 
-const stripeCheckoutUrl = "https://api.stripe.com/v1/checkout/sessions";
-
+/**
+ * RevenueCat checkout redirect.
+ *
+ * Uses RevenueCat Web Purchase Links so ApplyKit can sell web subscriptions
+ * without keeping Stripe Checkout logic in the app code. The authenticated user
+ * id is appended as app_user_id to keep purchases tied to the account.
+ */
 export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
     const locale = normalizeLocale(url.searchParams.get("locale"));
     const requestedPlan = url.searchParams.get("plan") === "team" ? "team" : "pro";
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || url.origin;
     const user = await getCurrentUser();
 
     if (!user) {
-      return NextResponse.redirect(new URL(`/${locale}/auth`, url.origin));
+      return NextResponse.redirect(new URL(`/${locale}/auth?next=/${locale}/billing`, appUrl));
     }
 
-    const secretKey = process.env.STRIPE_SECRET_KEY;
-    const priceId = requestedPlan === "team" ? process.env.STRIPE_PRICE_TEAM_ID : process.env.STRIPE_PRICE_PRO_ID;
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || url.origin;
+    const purchaseUrl = requestedPlan === "team" ? process.env.REVENUECAT_TEAM_PURCHASE_URL : process.env.REVENUECAT_PRO_PURCHASE_URL;
 
-    if (!secretKey || !priceId) {
+    if (!purchaseUrl) {
       return NextResponse.redirect(new URL(`/${locale}/billing?status=billing_not_configured`, appUrl));
     }
 
-    const form = new URLSearchParams({
-      mode: "subscription",
-      "line_items[0][price]": priceId,
-      "line_items[0][quantity]": "1",
-      customer_email: user.email,
-      client_reference_id: user.id,
-      success_url: `${appUrl}/${locale}/billing?status=success`,
-      cancel_url: `${appUrl}/${locale}/pricing?status=cancelled`,
-      "metadata[userId]": user.id,
-      "metadata[plan]": requestedPlan
-    });
+    const purchase = new URL(purchaseUrl);
+    purchase.searchParams.set("app_user_id", user.id);
+    purchase.searchParams.set("customer_email", user.email);
+    purchase.searchParams.set("rc_app_user_id", user.id);
+    purchase.searchParams.set("return_url", `${appUrl}/${locale}/billing?status=success`);
 
-    const response = await fetch(stripeCheckoutUrl, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${secretKey}`,
-        "Content-Type": "application/x-www-form-urlencoded"
-      },
-      body: form
-    });
-
-    const data = await response.json().catch(() => ({})) as {
-      url?: string;
-      error?: { message?: string; type?: string; code?: string };
-    };
-
-    if (!response.ok || !data.url) {
-      console.error("Stripe checkout failed", {
-        status: response.status,
-        error: data.error,
-        plan: requestedPlan,
-        priceId
-      });
-
-      return NextResponse.redirect(
-        new URL(`/${locale}/billing?status=checkout_failed`, appUrl)
-      );
-    }
-
-    return NextResponse.redirect(data.url);
+    return NextResponse.redirect(purchase);
   } catch (error) {
     return serverError(error);
   }

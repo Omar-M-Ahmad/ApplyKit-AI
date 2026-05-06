@@ -164,6 +164,25 @@ export function ApplicationsDashboard({ locale }: { locale: Locale }) {
         </div>
       </Card>
 
+      <Card className="mt-6 border-primary/20 bg-primary/5 p-5">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div>
+            <p className="text-sm font-bold text-primary">Hint</p>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">
+              {locale === "ar" ? "لوحة التحكم تعرض ملخصًا فقط. إدارة النسخ والمطابقة والفوترة لها صفحات منفصلة لتقليل التشتيت." : "The dashboard is now a light overview. Versions, job matching, and billing each have their own focused page."}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/studio/versions" locale={locale} className="focus-ring inline-flex h-9 items-center justify-center rounded-lg bg-secondary px-3 text-sm font-semibold transition hover:bg-accent">
+              {locale === "ar" ? "إدارة النسخ" : "Manage versions"}
+            </Link>
+            <Link href="/studio/job" locale={locale} className="focus-ring inline-flex h-9 items-center justify-center rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90">
+              {locale === "ar" ? "مطابقة وظيفة" : "Match a job"}
+            </Link>
+          </div>
+        </div>
+      </Card>
+
       {versions.length === 0 ? (
         <Card className="mt-8 p-8 text-center">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
@@ -175,9 +194,17 @@ export function ApplicationsDashboard({ locale }: { locale: Locale }) {
         </Card>
       ) : (
         <div className="mt-8 grid gap-4 lg:grid-cols-2">
-          {versions.map((version) => (
+          {versions.slice(0, 4).map((version) => (
             <ApplicationCard key={version.id} locale={locale} version={version} source={source} onOpen={openVersion} onExport={exportKit} />
           ))}
+        </div>
+      )}
+
+      {versions.length > 4 && (
+        <div className="mt-5 text-center">
+          <Link href="/studio/versions" locale={locale} className="text-sm font-semibold text-primary hover:underline">
+            {locale === "ar" ? "عرض كل النسخ" : "View all versions"}
+          </Link>
         </div>
       )}
     </div>

@@ -129,8 +129,8 @@ export const billingCopy = {
   upgradeTeam: { en: "Contact / Team plan", ar: "خطة الفريق" },
   manageBilling: { en: "Manage billing", ar: "إدارة الفوترة" },
   notConfigured: {
-    en: "Billing is not configured yet. Add Stripe keys and price IDs in .env.local.",
-    ar: "الفوترة غير مفعلة بعد. أضف مفاتيح Stripe ومعرّفات الأسعار في .env.local."
+    en: "Billing is not configured yet. Add RevenueCat purchase and portal URLs in .env.local.",
+    ar: "الفوترة غير مفعلة بعد. أضف روابط RevenueCat للشراء والبوابة داخل .env.local."
   },
   serverLimits: { en: "Server-side limits", ar: "حدود من السيرفر" },
   serverLimitsBody: {
@@ -140,35 +140,13 @@ export const billingCopy = {
   role: { en: "Role", ar: "الصلاحية" }
 } satisfies Record<string, LocalizedText>;
 
-export const stripeSetupCopy = {
-  title: { en: "Stripe setup guide", ar: "دليل إعداد Stripe" },
+
+export const revenueCatSetupCopy = {
+  title: { en: "RevenueCat setup", ar: "إعداد RevenueCat" },
   subtitle: {
-    en: "Use this checklist when the new Stripe Dashboard opens on Subscriptions instead of showing API keys or Price IDs.",
-    ar: "استخدم هذه القائمة عندما تفتح لوحة Stripe على صفحة الاشتراكات بدل مفاتيح API أو معرّفات الأسعار."
+    en: "Use RevenueCat Web Purchase Links for checkout, a customer portal URL for management, and an Authorization header for webhooks.",
+    ar: "استخدم Web Purchase Links من RevenueCat للدفع، ورابط بوابة العميل للإدارة، وAuthorization header للـ webhooks."
   },
-  secretKey: { en: "Secret key", ar: "المفتاح السري" },
-  proPrice: { en: "Pro Price ID", ar: "معرّف سعر Pro" },
-  teamPrice: { en: "Team Price ID", ar: "معرّف سعر Team" },
-  webhookSecret: { en: "Webhook signing secret", ar: "سر توقيع Webhook" },
   configured: { en: "Configured", ar: "مضبوط" },
-  missing: { en: "Missing", ar: "غير موجود" },
-  stepsTitle: { en: "Where to find each value", ar: "أين تجد كل قيمة" },
-  secretPath: {
-    en: "Open Developers or Workbench, then API keys. Reveal the sandbox secret key that starts with sk_test_.",
-    ar: "افتح Developers أو Workbench ثم API keys. أظهر مفتاح Sandbox السري الذي يبدأ بـ sk_test_."
-  },
-  pricePath: {
-    en: "Open More → Product catalog, create a product and a recurring monthly price, then copy the price_ ID from the Pricing section.",
-    ar: "افتح More → Product catalog، أنشئ منتجًا وسعرًا شهريًا متكررًا، ثم انسخ معرّف price_ من قسم Pricing."
-  },
-  webhookPath: {
-    en: "Open Workbench → Webhooks, add your endpoint, then reveal the signing secret that starts with whsec_. For local testing, use stripe listen.",
-    ar: "افتح Workbench → Webhooks، أضف endpoint، ثم أظهر signing secret الذي يبدأ بـ whsec_. للتجربة المحلية استخدم stripe listen."
-  },
-  sandboxNote: {
-    en: "The Subscriptions page is for existing subscriptions. You need Product catalog for prices, API keys for STRIPE_SECRET_KEY, and Workbench Webhooks for STRIPE_WEBHOOK_SECRET.",
-    ar: "صفحة Subscriptions مخصصة للاشتراكات الحالية. أنت تحتاج Product catalog للأسعار، وAPI keys لـ STRIPE_SECRET_KEY، وWorkbench Webhooks لـ STRIPE_WEBHOOK_SECRET."
-  },
-  localCommand: { en: "Local webhook command", ar: "أمر Webhook المحلي" },
-  envTitle: { en: "Copy into .env.local", ar: "انسخ إلى .env.local" }
+  missing: { en: "Missing", ar: "غير موجود" }
 } satisfies Record<string, LocalizedText>;

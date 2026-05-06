@@ -17,6 +17,8 @@ export interface AuthUser {
   createdAt: string;
   plan: string;
   role: UserRole;
+  preferredLocale?: "en" | "ar";
+  preferredTheme?: "system" | "light" | "dark";
 }
 
 interface UserSessionRow {
@@ -26,6 +28,8 @@ interface UserSessionRow {
   created_at: string;
   plan: string | null;
   role: string | null;
+  preferred_locale?: string | null;
+  preferred_theme?: string | null;
 }
 
 export function createId() {
@@ -47,7 +51,9 @@ export function serializeAuthUser(row: UserSessionRow): AuthUser {
     email: row.email,
     createdAt: new Date(row.created_at).toISOString(),
     plan: row.plan || "free",
-    role: normalizeUserRole(row.role)
+    role: normalizeUserRole(row.role),
+    preferredLocale: normalizePreferredLocale(row.preferred_locale),
+    preferredTheme: normalizePreferredTheme(row.preferred_theme)
   };
 }
 
@@ -58,7 +64,9 @@ export function publicUser(user: AuthUser) {
     email: user.email,
     createdAt: user.createdAt,
     plan: user.plan,
-    role: user.role
+    role: user.role,
+    preferredLocale: user.preferredLocale || "en",
+    preferredTheme: user.preferredTheme || "system"
   };
 }
 
@@ -75,7 +83,7 @@ export async function getCurrentUser() {
     const sql = getSql();
     const tokenHash = hashToken(token);
     const rows = (await sql`
-      select u.id, u.name, u.email, u.plan, u.role, u.created_at
+      select u.id, u.name, u.email, u.plan, u.role, u.preferred_locale, u.preferred_theme, u.created_at
       from auth_sessions s
       inner join auth_users u on u.id = s.user_id
       where s.token_hash = ${tokenHash}
@@ -159,6 +167,14 @@ export class AuthenticationRequiredError extends Error {
 function hashToken(token: string) {
   const secret = process.env.AUTH_SECRET || "applykit-dev-secret-change-me";
   return createHash("sha256").update(`${secret}:${token}`).digest("hex");
+}
+
+export function normalizePreferredLocale(value?: string | null): "en" | "ar" {
+  return value === "ar" ? "ar" : "en";
+}
+
+export function normalizePreferredTheme(value?: string | null): "system" | "light" | "dark" {
+  return value === "light" || value === "dark" ? value : "system";
 }
 
 function maybeCleanupExpiredSessions() {

@@ -53,6 +53,11 @@ const migrations: Array<{ id: string; up: (sql: SqlClient) => Promise<void> }> =
           plan text not null default 'free',
           stripe_customer_id text,
           stripe_subscription_id text,
+          revenuecat_app_user_id text,
+          revenuecat_entitlement_id text,
+          revenuecat_product_id text,
+          preferred_locale text not null default 'en',
+          preferred_theme text not null default 'system',
           password_hash text not null,
           created_at timestamptz not null default now(),
           updated_at timestamptz not null default now()
@@ -119,6 +124,17 @@ const migrations: Array<{ id: string; up: (sql: SqlClient) => Promise<void> }> =
       `;
 
       await sql`create index if not exists plan_usage_events_user_month_idx on plan_usage_events(user_id, event_type, created_at desc)`;
+    }
+  },
+  {
+    id: "0003_user_preferences_and_revenuecat",
+    async up(sql) {
+      await sql`alter table auth_users add column if not exists preferred_locale text not null default 'en'`;
+      await sql`alter table auth_users add column if not exists preferred_theme text not null default 'system'`;
+      await sql`alter table auth_users add column if not exists revenuecat_app_user_id text`;
+      await sql`alter table auth_users add column if not exists revenuecat_entitlement_id text`;
+      await sql`alter table auth_users add column if not exists revenuecat_product_id text`;
+      await sql`create index if not exists auth_users_revenuecat_app_user_id_idx on auth_users(revenuecat_app_user_id)`;
     }
   }
 ];
