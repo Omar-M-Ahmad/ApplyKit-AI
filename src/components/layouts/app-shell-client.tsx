@@ -1,16 +1,16 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { CreditCard, FileText, LayoutDashboard, Menu, Settings, Sparkles, Target, X, type LucideIcon } from "lucide-react";
-import { useEffect, useState } from "react";
-import { AccountMenu } from "@/components/auth/account-menu";
 import { AppLogo } from "@/components/app-logo";
+import type { AccountUserSummary } from "@/components/auth/account-menu";
+import { AccountMenu } from "@/components/auth/account-menu";
 import { LanguageSwitch } from "@/components/language-switch";
 import { ThemeToggle } from "@/components/theme-toggle";
 import type { Locale } from "@/i18n/routing";
 import { Link, usePathname } from "@/i18n/routing";
-import type { AccountUserSummary } from "@/components/auth/account-menu";
 import { cn } from "@/lib/utils";
+import { CreditCard, FileText, LayoutDashboard, Menu, Settings, Sparkles, Target, X, type LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { RouteTransitionGuard } from "./route-transition-guard";
 
 export type AppNavigationIcon = "dashboard" | "studio" | "target" | "versions" | "billing" | "settings";
@@ -86,7 +86,7 @@ export function AppShellClient({ children, locale, user, navigation, logoTitle, 
 
       <aside
         className={cn(
-          "fixed inset-y-0 z-50 w-72 border-e border-border bg-card/95 px-4 py-5 shadow-2xl backdrop-blur-xl transition duration-200 lg:z-30 lg:translate-x-0 lg:shadow-sm ltr:left-0 rtl:right-0",
+          "fixed inset-y-0 z-50 flex w-72 flex-col overflow-y-auto border-e border-border bg-card/95 px-4 py-5 shadow-2xl backdrop-blur-xl transition duration-200 lg:z-30 lg:translate-x-0 lg:shadow-sm ltr:left-0 rtl:right-0",
           isSidebarOpen ? "translate-x-0" : "ltr:-translate-x-full rtl:translate-x-full"
         )}
       >
@@ -112,7 +112,7 @@ export function AppShellClient({ children, locale, user, navigation, logoTitle, 
 
       <div className="lg:ps-72">
         <header className="sticky top-0 z-30 border-b border-border/80 bg-background/90 backdrop-blur-xl">
-          <div className="flex min-h-18 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto flex min-h-18 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
               <button type="button" className="focus-ring inline-flex h-10 w-10 items-center justify-center rounded-xl bg-secondary lg:hidden" aria-label={openSidebarLabel} onClick={() => setIsSidebarOpen(true)}>
                 <Menu className="h-4 w-4" />
@@ -130,7 +130,7 @@ export function AppShellClient({ children, locale, user, navigation, logoTitle, 
           </div>
         </header>
 
-        <main className="px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+        <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">{children}</main>
       </div>
     </div>
   );

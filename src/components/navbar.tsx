@@ -21,7 +21,7 @@ export async function Navbar({ locale }: { locale: Locale }) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/80 bg-background/88 backdrop-blur-xl no-print">
-      <div className="relative mx-auto flex min-h-18 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+      <div className="relative mx-auto flex min-h-18 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <AppLogo locale={locale} />
 
         <GuestNavLinks

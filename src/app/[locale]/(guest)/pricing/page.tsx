@@ -31,7 +31,7 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
   const t = await getTranslations("Pricing");
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
       <section className="mx-auto max-w-3xl text-center">
         <Badge tone="primary"><Sparkles className="h-3.5 w-3.5" /> {t("badge")}</Badge>
         <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">{t("title")}</h1>

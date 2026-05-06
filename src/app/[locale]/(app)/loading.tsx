@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
  */
 export default function AppLoading() {
   return (
-    <div className="mx-auto max-w-7xl space-y-5">
+    <div className="mx-auto max-w-6xl space-y-5">
       <div className="grid gap-4 lg:grid-cols-[1fr_0.7fr] lg:items-end">
         <div className="space-y-3">
           <div className="h-5 w-36 animate-pulse rounded-full bg-secondary" />

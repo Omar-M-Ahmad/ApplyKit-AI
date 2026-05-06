@@ -132,7 +132,7 @@ export function ApplicationsDashboard({ locale }: { locale: Locale }) {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
       <section className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-end">
         <div>
           <Badge tone="primary">{pick(locale, dashboardCopy.eyebrow)}</Badge>

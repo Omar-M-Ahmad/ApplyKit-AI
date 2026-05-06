@@ -6,15 +6,15 @@
  * - Presents questions as a trust-building knowledge page instead of a plain grid of cards.
  * - Keeps FAQ content centralized in src/lib/content.ts.
  */
-import type { Metadata } from "next";
-import { CheckCircle2, HelpCircle, ShieldCheck } from "lucide-react";
-import { getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import type { Locale } from "@/i18n/routing";
-import { buildPageMetadata } from "@/lib/seo";
 import { faqItems, faqPageHighlights } from "@/lib/content";
+import { buildPageMetadata } from "@/lib/seo";
 import { pick } from "@/lib/types";
+import { CheckCircle2, HelpCircle, ShieldCheck } from "lucide-react";
+import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }): Promise<Metadata> {
   const { locale } = await params;

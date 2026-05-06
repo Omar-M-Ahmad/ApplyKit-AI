@@ -220,8 +220,8 @@ export const billingCopy = {
   upgradeTeam: { en: "Contact / Team plan", ar: "خطة الفريق" },
   manageBilling: { en: "Manage billing", ar: "إدارة الفوترة" },
   notConfigured: {
-    en: "Billing is not configured yet. Add Stripe keys and price IDs in .env.local.",
-    ar: "الفوترة غير مفعلة بعد. أضف مفاتيح Stripe ومعرّفات الأسعار في .env.local."
+    en: "Billing is not configured yet. Add RevenueCat purchase links and webhook authorization in .env.local.",
+    ar: "الفوترة غير مفعلة بعد. أضف روابط الشراء من RevenueCat وقيمة Authorization الخاصة بالـ Webhook في .env.local."
   },
   serverLimits: { en: "Server-side limits", ar: "حدود من السيرفر" },
   serverLimitsBody: {
@@ -231,35 +231,51 @@ export const billingCopy = {
   role: { en: "Role", ar: "الصلاحية" }
 } satisfies Record<string, LocalizedText>;
 
-export const stripeSetupCopy = {
-  title: { en: "Stripe setup guide", ar: "دليل إعداد Stripe" },
+export const revenueCatSetupCopy = {
+  title: { en: "RevenueCat setup guide", ar: "دليل إعداد RevenueCat" },
   subtitle: {
-    en: "Use this checklist when the new Stripe Dashboard opens on Subscriptions instead of showing API keys or Price IDs.",
-    ar: "استخدم هذه القائمة عندما تفتح لوحة Stripe على صفحة الاشتراكات بدل مفاتيح API أو معرّفات الأسعار."
+    en: "Use RevenueCat Web Billing or Web Purchase Links so the app redirects users to RevenueCat-hosted checkout and keeps access synced through webhooks.",
+    ar: "استخدم RevenueCat Web Billing أو Web Purchase Links حتى يوجّه التطبيق المستخدمين إلى دفع مستضاف لدى RevenueCat ويزامن الصلاحيات عبر Webhooks."
   },
-  secretKey: { en: "Secret key", ar: "المفتاح السري" },
-  proPrice: { en: "Pro Price ID", ar: "معرّف سعر Pro" },
-  teamPrice: { en: "Team Price ID", ar: "معرّف سعر Team" },
-  webhookSecret: { en: "Webhook signing secret", ar: "سر توقيع Webhook" },
+  publicApiKey: { en: "Web public API key", ar: "مفتاح Web العام" },
+  secretApiKey: { en: "Secret API key", ar: "المفتاح السري" },
+  proPurchaseLink: { en: "Pro purchase link", ar: "رابط شراء Pro" },
+  teamPurchaseLink: { en: "Team purchase link", ar: "رابط شراء Team" },
+  customerPortalUrl: { en: "Customer portal / dashboard URL", ar: "رابط بوابة العميل / لوحة RevenueCat" },
+  webhookAuthorization: { en: "Webhook Authorization header", ar: "قيمة Authorization للـ Webhook" },
+  entitlementId: { en: "Pro entitlement id", ar: "معرّف صلاحية Pro" },
   configured: { en: "Configured", ar: "مضبوط" },
   missing: { en: "Missing", ar: "غير موجود" },
-  stepsTitle: { en: "Where to find each value", ar: "أين تجد كل قيمة" },
-  secretPath: {
-    en: "Open Developers or Workbench, then API keys. Reveal the sandbox secret key that starts with sk_test_.",
-    ar: "افتح Developers أو Workbench ثم API keys. أظهر مفتاح Sandbox السري الذي يبدأ بـ sk_test_."
+  stepsTitle: { en: "RevenueCat connection checklist", ar: "قائمة ربط RevenueCat" },
+  publicKeyPath: {
+    en: "RevenueCat → Project settings → API keys. Use the public Web Billing key only on the client when you later add the Web SDK.",
+    ar: "RevenueCat → Project settings → API keys. استخدم مفتاح Web Billing العام فقط في جهة العميل إذا أضفت Web SDK لاحقًا."
   },
-  pricePath: {
-    en: "Open More → Product catalog, create a product and a recurring monthly price, then copy the price_ ID from the Pricing section.",
-    ar: "افتح More → Product catalog، أنشئ منتجًا وسعرًا شهريًا متكررًا، ثم انسخ معرّف price_ من قسم Pricing."
+  secretKeyPath: {
+    en: "RevenueCat → Project settings → API keys. Keep the secret key server-only for REST API status checks or future entitlement sync.",
+    ar: "RevenueCat → Project settings → API keys. احتفظ بالمفتاح السري في السيرفر فقط لفحص حالة الاشتراك أو مزامنة الصلاحيات لاحقًا."
+  },
+  purchaseLinkPath: {
+    en: "RevenueCat → Web Billing → Web Purchase Links. Create one hosted link per plan, then paste it into .env.local.",
+    ar: "RevenueCat → Web Billing → Web Purchase Links. أنشئ رابطًا مستضافًا لكل خطة ثم ضعه في .env.local."
+  },
+  portalPath: {
+    en: "Use your RevenueCat customer portal URL when available. Otherwise keep the dashboard URL: https://app.revenuecat.com/.",
+    ar: "استخدم رابط بوابة العميل من RevenueCat عند توفره. وإلا اترك رابط لوحة التحكم: https://app.revenuecat.com/."
   },
   webhookPath: {
-    en: "Open Workbench → Webhooks, add your endpoint, then reveal the signing secret that starts with whsec_. For local testing, use stripe listen.",
-    ar: "افتح Workbench → Webhooks، أضف endpoint، ثم أظهر signing secret الذي يبدأ بـ whsec_. للتجربة المحلية استخدم stripe listen."
+    en: "RevenueCat → Integrations → Webhooks. Set your endpoint to /api/billing/webhook and configure the same Authorization value as REVENUECAT_WEBHOOK_AUTHORIZATION.",
+    ar: "RevenueCat → Integrations → Webhooks. اجعل endpoint هو /api/billing/webhook واضبط نفس قيمة Authorization داخل REVENUECAT_WEBHOOK_AUTHORIZATION."
+  },
+  entitlementPath: {
+    en: "RevenueCat → Product catalog → Entitlements. Use a stable entitlement id such as pro and attach paid products to it.",
+    ar: "RevenueCat → Product catalog → Entitlements. استخدم معرفًا ثابتًا مثل pro واربط المنتجات المدفوعة به."
   },
   sandboxNote: {
-    en: "The Subscriptions page is for existing subscriptions. You need Product catalog for prices, API keys for STRIPE_SECRET_KEY, and Workbench Webhooks for STRIPE_WEBHOOK_SECRET.",
-    ar: "صفحة Subscriptions مخصصة للاشتراكات الحالية. أنت تحتاج Product catalog للأسعار، وAPI keys لـ STRIPE_SECRET_KEY، وWorkbench Webhooks لـ STRIPE_WEBHOOK_SECRET."
+    en: "RevenueCat Web Billing can use RevenueCat-hosted checkout while RevenueCat manages subscription lifecycle and the customer portal.",
+    ar: "RevenueCat Web Billing يمكنه استخدام دفع مستضاف لدى RevenueCat بينما تدير RevenueCat دورة حياة الاشتراك وبوابة العميل."
   },
-  localCommand: { en: "Local webhook command", ar: "أمر Webhook المحلي" },
+  dashboardButton: { en: "Open RevenueCat", ar: "افتح RevenueCat" },
+  webhookEndpoint: { en: "Webhook endpoint", ar: "رابط Webhook" },
   envTitle: { en: "Copy into .env.local", ar: "انسخ إلى .env.local" }
 } satisfies Record<string, LocalizedText>;

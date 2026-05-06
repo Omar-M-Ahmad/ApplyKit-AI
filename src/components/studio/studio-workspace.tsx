@@ -641,7 +641,7 @@ export function StudioWorkspace({ locale, view = "studio" }: { locale: Locale; v
   const workspaceIntro = getWorkspaceIntro(locale, view);
 
   return (
-    <div className="mx-auto w-full max-w-7xl">
+    <div className="mx-auto w-full max-w-6xl">
       <section className="mb-5 grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
         <div>
           <Badge tone="primary">{workspaceIntro.eyebrow}</Badge>
