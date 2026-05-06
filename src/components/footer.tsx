@@ -1,17 +1,15 @@
-import { getTranslations } from "next-intl/server";
 import type { Locale } from "@/i18n/routing";
 import { Link } from "@/i18n/routing";
-import { getVisibleNavigationItems } from "@/lib/access";
-import { getCurrentUser } from "@/lib/server/auth";
+import { navigationItems } from "@/lib/access";
+import { getTranslations } from "next-intl/server";
 import { AppLogo } from "./app-logo";
 
 export async function Footer({ locale }: { locale: Locale }) {
   const t = await getTranslations("Footer");
   const nav = await getTranslations("Nav");
-  const user = await getCurrentUser();
 
   const links = [
-    ...getVisibleNavigationItems(user).map((item) => ({ href: item.href, label: nav(item.key) })),
+    ...navigationItems.map((item) => ({ href: item.href, label: nav(item.key) })),
     { href: "/auth", label: nav("account") },
     { href: "/privacy", label: t("privacy") },
     { href: "/terms", label: t("terms") }

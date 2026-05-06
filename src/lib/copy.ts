@@ -48,6 +48,54 @@ export const authStatusCopy = {
   logout: { en: "Logout", ar: "خروج" }
 } satisfies Record<string, LocalizedText>;
 
+export const appShellCopy = {
+  workspace: { en: "Workspace", ar: "مساحة العمل" },
+  title: { en: "Application command center", ar: "مركز إدارة التقديم" },
+  subtitle: {
+    en: "Move between saved versions, Studio work, billing, and account preferences without mixing guest pages with app pages.",
+    ar: "تنقّل بين النسخ، الاستوديو، الفوترة، وتفضيلات الحساب بدون خلط صفحات الزوار مع صفحات التطبيق."
+  },
+  navigation: { en: "Application navigation", ar: "تنقل التطبيق" },
+  signedIn: { en: "Signed in workspace", ar: "مساحة مستخدم مسجل" },
+  language: { en: "Language", ar: "اللغة" },
+  theme: { en: "Theme", ar: "الوضع" },
+  dashboard: { en: "Dashboard", ar: "لوحة التحكم" },
+  studio: { en: "Studio", ar: "الاستوديو" },
+  templates: { en: "Templates", ar: "القوالب" },
+  billing: { en: "Billing", ar: "الفوترة" },
+  settings: { en: "Settings", ar: "الإعدادات" },
+  profile: { en: "Profile", ar: "الصفحة الشخصية" }
+} satisfies Record<string, LocalizedText>;
+
+export const settingsCopy = {
+  eyebrow: { en: "Account settings", ar: "إعدادات الحساب" },
+  title: { en: "Control your profile and workspace defaults.", ar: "تحكّم بملفك وتفضيلات مساحة العمل." },
+  subtitle: {
+    en: "Update your name, email, preferred language, and visual mode. These values are saved to your account and reused after login.",
+    ar: "عدّل الاسم، البريد، اللغة المفضلة، والوضع البصري. يتم حفظ هذه القيم في حسابك واستخدامها بعد تسجيل الدخول."
+  },
+  profileTitle: { en: "Profile information", ar: "معلومات الملف الشخصي" },
+  preferencesTitle: { en: "Workspace preferences", ar: "تفضيلات مساحة العمل" },
+  name: { en: "Full name", ar: "الاسم الكامل" },
+  email: { en: "Email address", ar: "البريد الإلكتروني" },
+  language: { en: "Preferred language", ar: "اللغة المفضلة" },
+  theme: { en: "Preferred mode", ar: "الوضع المفضل" },
+  english: { en: "English", ar: "الإنجليزية" },
+  arabic: { en: "Arabic", ar: "العربية" },
+  system: { en: "System", ar: "حسب النظام" },
+  light: { en: "Light", ar: "نهاري" },
+  dark: { en: "Dark", ar: "ليلي" },
+  save: { en: "Save changes", ar: "حفظ التعديلات" },
+  saving: { en: "Saving...", ar: "جاري الحفظ..." },
+  saved: { en: "Settings saved.", ar: "تم حفظ الإعدادات." },
+  failed: { en: "Could not save settings.", ar: "تعذر حفظ الإعدادات." },
+  noteTitle: { en: "How preferences are applied", ar: "كيف يتم تطبيق التفضيلات" },
+  noteBody: {
+    en: "The selected language and mode are stored on your account, then mirrored locally for a faster first paint on the next visit.",
+    ar: "يتم حفظ اللغة والوضع داخل حسابك، ثم مزامنتها محليًا لتسريع تحميل الواجهة في الزيارات القادمة."
+  }
+} satisfies Record<string, LocalizedText>;
+
 export const dashboardCopy = {
   eyebrow: { en: "Application dashboard", ar: "لوحة ملفات التقديم" },
   title: { en: "Manage every resume version from one simple place.", ar: "أدر كل نسخ السيرة الذاتية من مكان واحد بسيط." },

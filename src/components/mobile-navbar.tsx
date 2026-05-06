@@ -82,15 +82,6 @@ export function MobileNavbar({ locale, items, startLabel, accountLabel, menuLabe
                 {accountLabel}
               </Link>
             )}
-            {initialUser && (
-              <Link
-                href="/studio"
-                locale={locale}
-                className="rounded-xl bg-primary px-3 py-2.5 text-center text-sm font-medium text-primary-foreground transition hover:bg-primary/90"
-              >
-                {startLabel}
-              </Link>
-            )}
           </div>
         </nav>
       </div>

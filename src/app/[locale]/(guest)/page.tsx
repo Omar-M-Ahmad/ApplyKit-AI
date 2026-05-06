@@ -26,7 +26,6 @@ import {
   templates
 } from "@/lib/content";
 import { buildPageMetadata } from "@/lib/seo";
-import { getCurrentUser } from "@/lib/server/auth";
 import { isArabicLocale, pick } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { ArrowRight, CheckCircle2, ClipboardCheck, FileText, Gauge, Linkedin, Mail, Shield, Sparkles, Target, Wand2 } from "lucide-react";
@@ -40,10 +39,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: L
 
 export default async function LandingPage({ params }: { params: Promise<{ locale: Locale }> }) {
   const { locale } = await params;
-  const user = await getCurrentUser();
   const t = await getTranslations("Landing");
   const common = await getTranslations("Common");
-  const startHref = user ? "/studio" : "/auth";
+  const startHref = "/auth";
   const problemIcons = [FileText, Target, Shield, Mail];
   const featureIcons = [Sparkles, FileText, Linkedin, Mail, Shield, Wand2];
   const workflowIcons = [Target, Gauge, Wand2, ClipboardCheck];

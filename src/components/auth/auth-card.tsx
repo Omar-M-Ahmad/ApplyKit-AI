@@ -46,8 +46,17 @@ export function AuthCard({ locale, redirectTo }: { locale: Locale; redirectTo?: 
         throw new Error(typeof data.error === "string" ? data.error : pick(locale, authCopy.failed));
       }
 
+      const preferredLocale = data.user?.preferredLocale === "ar" ? "ar" : "en";
+      const preferredTheme = ["system", "light", "dark"].includes(data.user?.preferredTheme) ? data.user.preferredTheme : "system";
+      window.localStorage.setItem("applykit:preferred-locale", preferredLocale);
+      window.localStorage.setItem("applykit:preferred-theme", preferredTheme);
+      if (preferredTheme === "system") {
+        window.localStorage.removeItem("applykit-theme");
+      } else {
+        window.localStorage.setItem("applykit-theme", preferredTheme);
+      }
       setStatus(pick(locale, authCopy.success));
-      window.location.href = getSafeRedirect(locale, redirectTo);
+      window.location.href = getSafeRedirect(locale, redirectTo, preferredLocale);
     } catch (caughtError) {
       setError(caughtError instanceof Error ? caughtError.message : pick(locale, authCopy.failed));
     } finally {
@@ -220,12 +229,13 @@ function AuthInput({ icon: Icon, label, value, onChange, type = "text", autoComp
   );
 }
 
-function getSafeRedirect(locale: Locale, redirectTo?: string) {
-  if (!redirectTo) return `/${locale}/dashboard`;
+function getSafeRedirect(locale: Locale, redirectTo?: string, preferredLocale?: Locale) {
+  const targetLocale = preferredLocale || locale;
+  if (!redirectTo) return `/${targetLocale}/dashboard`;
 
   const localePrefix = `/${locale}/`;
   if (!redirectTo.startsWith(localePrefix) || redirectTo.startsWith("//")) {
-    return `/${locale}/dashboard`;
+    return `/${targetLocale}/dashboard`;
   }
 
   return redirectTo;

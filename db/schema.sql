@@ -15,6 +15,8 @@ create table if not exists auth_users (
   plan text not null default 'free',
   stripe_customer_id text,
   stripe_subscription_id text,
+  preferred_locale text not null default 'en',
+  preferred_theme text not null default 'system',
   password_hash text not null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -24,6 +26,8 @@ alter table auth_users add column if not exists role text not null default 'user
 alter table auth_users add column if not exists plan text not null default 'free';
 alter table auth_users add column if not exists stripe_customer_id text;
 alter table auth_users add column if not exists stripe_subscription_id text;
+alter table auth_users add column if not exists preferred_locale text not null default 'en';
+alter table auth_users add column if not exists preferred_theme text not null default 'system';
 
 create table if not exists auth_sessions (
   id text primary key,

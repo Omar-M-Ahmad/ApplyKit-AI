@@ -109,5 +109,12 @@ const migrations: Array<{ id: string; up: (sql: SqlClient) => Promise<void> }> =
 
       await sql`create index if not exists plan_usage_events_user_month_idx on plan_usage_events(user_id, event_type, created_at desc)`;
     }
+  },
+  {
+    id: "0003_user_preferences",
+    async up(sql) {
+      await sql`alter table auth_users add column if not exists preferred_locale text not null default 'en'`;
+      await sql`alter table auth_users add column if not exists preferred_theme text not null default 'system'`;
+    }
   }
 ];

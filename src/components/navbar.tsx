@@ -58,15 +58,6 @@ export async function Navbar({ locale }: { locale: Locale }) {
               }
             />
           </div>
-          {user && (
-            <Link
-              href="/studio"
-              locale={locale}
-              className="hidden h-8 shrink-0 items-center rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground transition hover:bg-primary/90 2xl:flex"
-            >
-              {t("start")}
-            </Link>
-          )}
           <MobileNavbar
             locale={locale}
             items={visibleItems.map((item) => ({

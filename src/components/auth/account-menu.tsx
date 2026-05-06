@@ -1,10 +1,10 @@
 "use client";
 
-import { LayoutDashboard, LogOut, Sparkles, UserRound } from "lucide-react";
+import { LayoutDashboard, LogOut, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Locale } from "@/i18n/routing";
 import { Link } from "@/i18n/routing";
-import { authStatusCopy, dashboardCopy } from "@/lib/copy";
+import { appShellCopy, authStatusCopy } from "@/lib/copy";
 import { pick } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -93,11 +93,11 @@ export function AccountMenu({ locale, user, compact = false, onLogout }: Account
         <div className="mt-2 grid gap-1">
           <Link href="/dashboard" locale={locale} className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition hover:bg-secondary" role="menuitem" onClick={() => setIsOpen(false)}>
             <LayoutDashboard className="h-4 w-4 text-muted-foreground" />
-            {pick(locale, dashboardCopy.openStudio).replace(locale === "ar" ? "الاستوديو" : "Studio", locale === "ar" ? "اللوحة" : "Dashboard")}
+            {pick(locale, appShellCopy.dashboard)}
           </Link>
-          <Link href="/studio" locale={locale} className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition hover:bg-secondary" role="menuitem" onClick={() => setIsOpen(false)}>
-            <Sparkles className="h-4 w-4 text-muted-foreground" />
-            {pick(locale, dashboardCopy.openStudio)}
+          <Link href="/profile" locale={locale} className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition hover:bg-secondary" role="menuitem" onClick={() => setIsOpen(false)}>
+            <UserRound className="h-4 w-4 text-muted-foreground" />
+            {pick(locale, appShellCopy.profile)}
           </Link>
           <button type="button" onClick={() => void logout()} className="flex items-center gap-2 rounded-xl px-3 py-2 text-start text-sm font-medium text-destructive transition hover:bg-secondary" role="menuitem">
             <LogOut className="h-4 w-4" />
