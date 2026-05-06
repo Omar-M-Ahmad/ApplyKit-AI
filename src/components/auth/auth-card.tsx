@@ -9,7 +9,7 @@ import { authCopy } from "@/lib/copy";
 import { pick } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export function AuthCard({ locale }: { locale: Locale }) {
+export function AuthCard({ locale, redirectTo }: { locale: Locale; redirectTo?: string }) {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -39,7 +39,7 @@ export function AuthCard({ locale }: { locale: Locale }) {
       }
 
       setStatus(pick(locale, authCopy.success));
-      window.location.href = `/${locale}/dashboard`;
+      window.location.href = getSafeRedirect(locale, redirectTo);
     } catch (caughtError) {
       setError(caughtError instanceof Error ? caughtError.message : pick(locale, authCopy.failed));
     } finally {
@@ -115,4 +115,16 @@ function AuthInput({ icon: Icon, label, value, onChange, type = "text", autoComp
       </span>
     </label>
   );
+}
+
+
+function getSafeRedirect(locale: Locale, redirectTo?: string) {
+  if (!redirectTo) return `/${locale}/dashboard`;
+
+  const localePrefix = `/${locale}/`;
+  if (!redirectTo.startsWith(localePrefix) || redirectTo.startsWith("//")) {
+    return `/${locale}/dashboard`;
+  }
+
+  return redirectTo;
 }

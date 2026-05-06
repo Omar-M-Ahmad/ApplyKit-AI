@@ -190,28 +190,68 @@ export const templates: TemplateItem[] = [
 
 export const faqItems = [
   {
-    q: { en: "Does ApplyKit AI support Arabic and English?", ar: "هل يدعم ApplyKit AI العربية والإنجليزية؟" },
-    a: { en: "Yes. The interface and the generated application kit support English LTR and Arabic RTL.", ar: "نعم. الواجهة والمخرجات تدعم الإنجليزية LTR والعربية RTL." }
+    category: { en: "Product", ar: "المنتج" },
+    q: { en: "Is ApplyKit AI just another resume builder?", ar: "هل ApplyKit AI مجرد منشئ سيرة ذاتية؟" },
+    a: {
+      en: "No. It is a job application workspace: CV, ATS review, cover letter, LinkedIn profile, and job-specific versions in one guided flow.",
+      ar: "لا. هو مساحة لإدارة ملف التقديم: سيرة ذاتية، مراجعة ATS، خطاب تقديم، LinkedIn، ونسخ مخصصة لكل وظيفة ضمن مسار موجه واحد."
+    }
   },
   {
-    q: { en: "Can I tailor my CV to a job description?", ar: "هل يمكن ملاءمة السيرة الذاتية مع وصف وظيفة؟" },
-    a: { en: "Yes. Paste the job description and the ATS review highlights missing keywords and alignment opportunities.", ar: "نعم. الصق الوصف الوظيفي وستظهر مراجعة ATS الكلمات المفقودة وفرص التحسين." }
+    category: { en: "ATS", ar: "ATS" },
+    q: { en: "How does the ATS review work?", ar: "كيف تعمل مراجعة ATS؟" },
+    a: {
+      en: "Paste the job description and the review checks keywords, section clarity, measurable impact, formatting risks, and role alignment. The goal is clear guidance, not a fake magic score.",
+      ar: "تلصق وصف الوظيفة، ثم تفحص المراجعة الكلمات المفتاحية، وضوح الأقسام، الأثر القابل للقياس، مخاطر التنسيق، ومدى توافق السيرة مع الدور. الهدف توجيه واضح وليس رقمًا وهميًا."
+    }
   },
   {
-    q: { en: "Does it generate cover letters?", ar: "هل ينشئ خطاب تقديم؟" },
-    a: { en: "Yes. It prepares a cover letter draft based on your role, projects, achievements, and target company.", ar: "نعم. ينشئ مسودة خطاب تقديم بناءً على دورك ومشاريعك وإنجازاتك والشركة المستهدفة." }
+    category: { en: "Workflow", ar: "طريقة العمل" },
+    q: { en: "Can I tailor my CV to every job?", ar: "هل يمكن تخصيص السيرة لكل وظيفة؟" },
+    a: {
+      en: "Yes. The intended workflow is job-first: paste a job, review gaps, improve the CV, then save or export a version for that application.",
+      ar: "نعم. المسار الأساسي يبدأ من الوظيفة: الصق الوصف، راجع الفجوات، حسّن السيرة، ثم احفظ أو صدّر نسخة مخصصة لهذا التقديم."
+    }
   },
   {
-    q: { en: "Is it ATS-friendly?", ar: "هل هو مناسب لأنظمة ATS؟" },
-    a: { en: "The templates use clean sections and the review checks structure, keywords, and measurable impact.", ar: "القوالب تستخدم أقسامًا واضحة، والمراجعة تفحص البنية والكلمات المفتاحية والإنجازات القابلة للقياس." }
+    category: { en: "AI", ar: "الذكاء الاصطناعي" },
+    q: { en: "Does AI rewrite everything automatically?", ar: "هل يعيد الذكاء الاصطناعي كتابة كل شيء تلقائيًا؟" },
+    a: {
+      en: "The system is designed for controlled AI: it suggests stronger wording, explains the improvement, and keeps the final decision with the user.",
+      ar: "النظام مبني على AI مضبوط: يقترح صياغة أقوى، يوضح سبب التحسين، ويترك القرار النهائي للمستخدم."
+    }
   },
   {
-    q: { en: "Can I export to PDF?", ar: "هل يمكن التصدير إلى PDF؟" },
-    a: { en: "Yes. The export action uses the browser print flow so users can save a clean PDF.", ar: "نعم. زر التصدير يستخدم مسار الطباعة في المتصفح لحفظ PDF نظيف." }
+    category: { en: "Templates", ar: "القوالب" },
+    q: { en: "Are the templates ATS-friendly?", ar: "هل القوالب مناسبة لأنظمة ATS؟" },
+    a: {
+      en: "Templates prioritize readable sections, standard headings, clean spacing, and export-friendly structure. Visual templates still avoid turning the CV into a hard-to-parse poster.",
+      ar: "القوالب تعطي أولوية للأقسام الواضحة، العناوين القياسية، المسافات النظيفة، وبنية مناسبة للتصدير. حتى القوالب البصرية لا تحول السيرة إلى تصميم صعب القراءة الآلية."
+    }
   },
   {
-    q: { en: "Is my information private?", ar: "هل معلوماتي خاصة؟" },
-    a: { en: "Drafts are saved locally by default and can sync to the account database when authentication is configured. Review all privacy wording before production launch.", ar: "يتم حفظ المسودات محليًا افتراضيًا، ويمكن مزامنتها مع قاعدة بيانات الحساب عند إعداد المصادقة. راجع نصوص الخصوصية قبل الإطلاق الإنتاجي." }
+    category: { en: "Arabic / English", ar: "العربية / الإنجليزية" },
+    q: { en: "Does it support Arabic and English properly?", ar: "هل يدعم العربية والإنجليزية بشكل صحيح؟" },
+    a: {
+      en: "Yes. The interface supports English LTR and Arabic RTL, with templates and spacing prepared for both directions instead of forcing one layout on every language.",
+      ar: "نعم. الواجهة تدعم الإنجليزية LTR والعربية RTL، مع قوالب ومسافات مهيأة للاتجاهين بدل فرض نفس الشكل على كل اللغات."
+    }
+  },
+  {
+    category: { en: "Export", ar: "التصدير" },
+    q: { en: "Can I export the final application kit?", ar: "هل يمكن تصدير ملف التقديم النهائي؟" },
+    a: {
+      en: "Yes. The product supports PDF-oriented output for the CV, and the workspace keeps cover letter, LinkedIn text, and ATS notes ready to copy or export as the product grows.",
+      ar: "نعم. المنتج يدعم مخرجات مهيأة لـ PDF للسيرة، ويحافظ على خطاب التقديم ونصوص LinkedIn وملاحظات ATS جاهزة للنسخ أو التصدير مع تطور المنتج."
+    }
+  },
+  {
+    category: { en: "Privacy", ar: "الخصوصية" },
+    q: { en: "Is my career information private?", ar: "هل معلوماتي المهنية خاصة؟" },
+    a: {
+      en: "The product should keep privacy wording conservative: explain what is stored locally, what syncs to the account, and avoid production claims until the final backend policy is verified.",
+      ar: "يجب أن تكون صياغة الخصوصية محافظة: توضيح ما يُحفظ محليًا، وما تتم مزامنته مع الحساب، وتجنب وعود إنتاجية قبل تثبيت سياسة الباكند النهائية."
+    }
   }
 ];
 
@@ -258,6 +298,68 @@ export const landingFinalCtaBody: LocalizedText = {
   en: "Start with a short interview, then review your resume, LinkedIn, cover letter, and ATS score from one workspace.",
   ar: "ابدأ بمقابلة قصيرة، ثم راجع السيرة وLinkedIn وخطاب التقديم وATS من مساحة واحدة."
 };
+
+export const landingOutcomeMetrics: Array<{ value: LocalizedText; label: LocalizedText; body: LocalizedText }> = [
+  {
+    value: { en: "3 steps", ar: "3 خطوات" },
+    label: { en: "From job post to application kit", ar: "من وصف الوظيفة إلى ملف تقديم" },
+    body: { en: "Paste the role, see the gaps, export a focused version.", ar: "الصق الوظيفة، شاهد الفجوات، وصدّر نسخة مركزة." }
+  },
+  {
+    value: { en: "ATS clarity", ar: "وضوح ATS" },
+    label: { en: "Score with reasons", ar: "نتيجة مع أسباب" },
+    body: { en: "Keywords, structure, impact, and formatting are explained separately.", ar: "الكلمات، البنية، الأثر، والتنسيق تُشرح بشكل منفصل." }
+  },
+  {
+    value: { en: "RTL/LTR", ar: "RTL/LTR" },
+    label: { en: "Built for two directions", ar: "مصمم لاتجاهين" },
+    body: { en: "Arabic and English layouts stay clean without duplicated UI.", ar: "العربية والإنجليزية تبقيان نظيفتين بدون تكرار واجهات." }
+  }
+];
+
+export const landingWorkflowCards: Array<{ eyebrow: LocalizedText; title: LocalizedText; body: LocalizedText }> = [
+  {
+    eyebrow: { en: "Input", ar: "الإدخال" },
+    title: { en: "Paste the job first", ar: "ابدأ بوصف الوظيفة" },
+    body: { en: "The target role becomes the source of truth for keywords, tone, and priorities.", ar: "الدور المستهدف يصبح مصدر القرار للكلمات المفتاحية والنبرة والأولويات." }
+  },
+  {
+    eyebrow: { en: "Review", ar: "المراجعة" },
+    title: { en: "See what is weak", ar: "شاهد نقاط الضعف" },
+    body: { en: "Missing skills, vague bullets, weak metrics, and ATS risks are surfaced before export.", ar: "تظهر المهارات الناقصة، الجمل العامة، ضعف الأرقام، ومخاطر ATS قبل التصدير." }
+  },
+  {
+    eyebrow: { en: "Improve", ar: "التحسين" },
+    title: { en: "Accept better wording", ar: "اعتمد صياغة أقوى" },
+    body: { en: "AI suggests stronger versions, but the user keeps control over the final application.", ar: "AI يقترح نسخًا أقوى، لكن المستخدم يبقى صاحب القرار النهائي." }
+  },
+  {
+    eyebrow: { en: "Export", ar: "التصدير" },
+    title: { en: "Send a complete kit", ar: "صدّر حزمة كاملة" },
+    body: { en: "CV, cover letter, LinkedIn copy, and ATS notes stay connected to the same job.", ar: "السيرة، خطاب التقديم، نصوص LinkedIn، وملاحظات ATS تبقى مرتبطة بنفس الوظيفة." }
+  }
+];
+
+export const landingComparisonRows: Array<{ weak: LocalizedText; strong: LocalizedText }> = [
+  {
+    weak: { en: "Generic AI resume text", ar: "نص AI عام للسيرة" },
+    strong: { en: "Job-aware improvements with visible reasons", ar: "تحسينات مرتبطة بالوظيفة مع أسباب واضحة" }
+  },
+  {
+    weak: { en: "One static score", ar: "رقم ثابت واحد" },
+    strong: { en: "ATS breakdown: keywords, skills, structure, impact", ar: "تفصيل ATS: كلمات، مهارات، بنية، أثر" }
+  },
+  {
+    weak: { en: "Pretty template only", ar: "قالب جميل فقط" },
+    strong: { en: "Readable, export-ready, ATS-conscious layout", ar: "تصميم واضح، جاهز للتصدير، ومدروس لـ ATS" }
+  }
+];
+
+export const faqPageHighlights: Array<{ title: LocalizedText; body: LocalizedText }> = [
+  { title: { en: "Real ATS expectations", ar: "توقعات ATS واقعية" }, body: { en: "Clear guidance without pretending one score guarantees interviews.", ar: "توجيه واضح بدون ادعاء أن رقمًا واحدًا يضمن المقابلات." } },
+  { title: { en: "Workflow-first answers", ar: "إجابات مبنية على المسار" }, body: { en: "Explains how CV, cover letter, LinkedIn, and job matching connect.", ar: "توضح كيف ترتبط السيرة وخطاب التقديم وLinkedIn ومطابقة الوظيفة." } },
+  { title: { en: "Bilingual clarity", ar: "وضوح ثنائي اللغة" }, body: { en: "Arabic and English users see the same product promise with proper direction.", ar: "مستخدم العربية والإنجليزية يرى نفس وعد المنتج باتجاه صحيح." } }
+];
 
 export const productMockupCopy = {
   title: { en: "AI Studio", ar: "استوديو AI" },

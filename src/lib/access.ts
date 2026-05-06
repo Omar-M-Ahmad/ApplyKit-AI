@@ -1,6 +1,14 @@
 import type { AuthUser } from "./server/auth";
 
-export type AppRouteKey = "home" | "studio" | "templates" | "dashboard" | "pricing" | "billing" | "results" | "faq";
+export type AppRouteKey =
+  | "home"
+  | "studio"
+  | "templates"
+  | "dashboard"
+  | "pricing"
+  | "billing"
+  | "results"
+  | "faq";
 export type AccessLevel = "public" | "auth" | "guest" | "admin";
 
 export interface NavigationItem {
@@ -11,12 +19,12 @@ export interface NavigationItem {
 
 export const navigationItems: NavigationItem[] = [
   { href: "/", key: "home", access: "public" },
-  { href: "/studio", key: "studio", access: "public" },
+  // { href: "/studio", key: "studio", access: "auth" },
   { href: "/templates", key: "templates", access: "public" },
   { href: "/pricing", key: "pricing", access: "public" },
   { href: "/billing", key: "billing", access: "auth" },
   { href: "/results", key: "results", access: "public" },
-  { href: "/faq", key: "faq", access: "public" }
+  { href: "/faq", key: "faq", access: "public" },
 ];
 
 export function canAccess(access: AccessLevel, user: AuthUser | null) {

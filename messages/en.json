@@ -5,7 +5,7 @@
   },
   "Nav": {
     "home": "Home",
-    "studio": "AI Studio",
+    "studio": "Studio",
     "templates": "Templates",
     "dashboard": "Dashboard",
     "results": "Results",
@@ -49,7 +49,10 @@
     "templatesTitle": "Professional templates, ready for real applications.",
     "resultsTitle": "Results that build trust.",
     "faqTitle": "Frequently asked questions",
-    "finalCta": "Ready to build a job-ready application?"
+    "finalCta": "Ready to build a job-ready application?",
+    "solutionFeaturesTitle": "Everything your application needs, without making the workflow heavy.",
+    "templatesSubtitle": "Pick a layout that fits the role, then continue in the authenticated Studio when you are ready to generate a job-specific version.",
+    "faqSubtitle": "Answers focused on product trust, ATS behavior, privacy, export, and bilingual usage."
   },
   "Templates": {
     "docGoal": "Help users choose a CV template before or during generation.",

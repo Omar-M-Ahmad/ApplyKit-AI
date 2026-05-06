@@ -16,7 +16,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: L
   return buildPageMetadata(locale, "auth");
 }
 
-export default async function AuthPage({ params }: { params: Promise<{ locale: Locale }> }) {
+export default async function AuthPage({ params, searchParams }: { params: Promise<{ locale: Locale }>; searchParams?: Promise<{ next?: string }> }) {
   const { locale } = await params;
-  return <AuthCard locale={locale} />;
+  const resolvedSearchParams = searchParams ? await searchParams : {};
+  return <AuthCard locale={locale} redirectTo={resolvedSearchParams.next} />;
 }
