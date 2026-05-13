@@ -96,8 +96,8 @@ export function AppSidebarShell({ locale, children }: AppSidebarShellProps) {
       <div className={cn("grid gap-6 transition-[grid-template-columns] duration-200", isCollapsed ? "lg:grid-cols-[5.25rem_minmax(0,1fr)]" : "lg:grid-cols-[22rem_minmax(0,1fr)]")}>
         <aside
           className={cn(
-            "fixed inset-y-0 z-50 flex w-[min(22rem,calc(100vw-2rem))] flex-col border-border bg-card p-4 shadow-2xl transition-all duration-200 lg:sticky lg:top-[5.7rem] lg:z-auto lg:h-[calc(100vh-7.2rem)] lg:translate-x-0 lg:rounded-3xl lg:border lg:shadow-sm",
-            isCollapsed && "lg:w-[5.25rem] lg:p-3",
+            "fixed inset-y-0 z-50 flex w-[min(22rem,calc(100vw-2rem))] flex-col border-border bg-card p-4 shadow-2xl transition-all duration-200 lg:sticky lg:top-[5.7rem] lg:z-auto lg:h-[calc(100vh-6.5rem)] overflow-hidden lg:translate-x-0 lg:rounded-3xl lg:border lg:shadow-sm",
+            isCollapsed && "lg:w-21 lg:p-3",
             locale === "ar" ? "right-0 border-l" : "left-0 border-r",
             isOpen ? "translate-x-0" : locale === "ar" ? "translate-x-full lg:translate-x-0" : "-translate-x-full lg:translate-x-0"
           )}
@@ -122,41 +122,43 @@ export function AppSidebarShell({ locale, children }: AppSidebarShellProps) {
             </button>
           </div>
 
-          <nav className="grid gap-2" aria-label={copy.title}>
-            {items.map((item) => {
-              const active = isActive(pathname, item.href);
-              const Icon = item.icon;
+          <div className="flex-1 overflow-y-auto pr-1 [scrollbar-gutter:stable]">
 
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  locale={locale}
-                  aria-current={active ? "page" : undefined}
-                  title={isCollapsed ? item.label : undefined}
-                  className={cn(
-                    "group rounded-2xl border p-3 transition",
-                    isCollapsed && "lg:flex lg:h-12 lg:items-center lg:justify-center lg:p-0",
-                    active
-                      ? "border-primary/25 bg-primary text-primary-foreground shadow-lg shadow-primary/15"
-                      : "border-transparent text-muted-foreground hover:border-border hover:bg-secondary hover:text-foreground"
-                  )}
-                >
-                  <span className={cn("flex items-start gap-3", isCollapsed && "lg:items-center lg:justify-center")}>
-                    <span className={cn("mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl", isCollapsed && "lg:mt-0", active ? "bg-white/15" : "bg-background text-primary")}>
-                      <Icon className="h-4 w-4" />
-                    </span>
-                    <span className={cn("min-w-0", isCollapsed && "lg:hidden")}>
-                      <span className="block text-sm font-bold">{item.label}</span>
-                      <span className={cn("mt-1 block text-xs leading-5", active ? "text-primary-foreground/75" : "text-muted-foreground")}>{item.description}</span>
-                    </span>
-                  </span>
-                </Link>
-              );
-            })}
-          </nav>
+            <nav className="grid gap-2" aria-label={copy.title}>
+              {items.map((item) => {
+                const active = isActive(pathname, item.href);
+                const Icon = item.icon;
 
-          <div className={cn("mt-auto rounded-2xl border border-border bg-background p-4", isCollapsed && "lg:hidden")}>
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    locale={locale}
+                    aria-current={active ? "page" : undefined}
+                    title={isCollapsed ? item.label : undefined}
+                    className={cn(
+                      "group rounded-2xl border p-3 transition",
+                      isCollapsed && "lg:flex lg:h-12 lg:items-center lg:justify-center lg:p-0",
+                      active
+                        ? "border-primary/25 bg-primary text-primary-foreground shadow-lg shadow-primary/15"
+                        : "border-transparent text-muted-foreground hover:border-border hover:bg-secondary hover:text-foreground"
+                    )}
+                  >
+                    <span className={cn("flex items-start gap-3", isCollapsed && "lg:items-center lg:justify-center")}>
+                      <span className={cn("mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl", isCollapsed && "lg:mt-0", active ? "bg-white/15" : "bg-background text-primary")}>
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      <span className={cn("min-w-0", isCollapsed && "lg:hidden")}>
+                        <span className="block text-sm font-bold">{item.label}</span>
+                        <span className={cn("mt-1 block text-xs leading-5", active ? "text-primary-foreground/75" : "text-muted-foreground")}>{item.description}</span>
+                      </span>
+                    </span>
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+          <div className={cn("shrink-0 rounded-2xl border border-border bg-background p-4", isCollapsed && "lg:hidden")}>
             <p className="text-sm font-bold">{copy.tipTitle}</p>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">{copy.tipBody}</p>
           </div>
